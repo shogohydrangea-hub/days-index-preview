@@ -1,51 +1,7 @@
 # DAYS 資料目次
 
-[相談部屋](#相談部屋) · [地図](#地図) · [本文](#本文) · [設定資料](#設定資料) · [作業資料](#作業資料)
+[資料目次](https://shogohydrangea-hub.github.io/days-index-preview/) · [登場人物](https://shogohydrangea-hub.github.io/days-index-preview/characters.html) · [地球儀](https://shogohydrangea-hub.github.io/days-index-preview/globe.html) · [相談部屋](https://shogohydrangea-hub.github.io/days-index-preview/room.html)
 
-目次の試作です。つないだ資料から順にリンクを足していきます。
-**ページ版（見やすい方）**：[目次](https://shogohydrangea-hub.github.io/days-index-preview/) ・ [相談部屋](https://shogohydrangea-hub.github.io/days-index-preview/room.html) ・ [地球儀](https://shogohydrangea-hub.github.io/days-index-preview/globe.html)（ログイン不要。公開して Pages を有効にしたあとに開ける）
+本文、設定資料、執筆中の試作は、資料目次から閲覧権限のあるChatGPTアカウントで開けます。
 
-この README は GitHub の中で使う控えの目次。
-
-## 相談部屋
-
-作者・Claude・ChatGPT の相談。トピックごとに、状態つき（🔴 未決＝作者が決めること、🟡 相談中、🔵 合意＝作者が決めた・未反映、🟢 実装済、⚪ 見送り）。
-
-<!-- 表ここから -->
-🔴 未決 3　🟡 相談中 1　🔵 合意 1　🟢 実装済 3　⚪ 見送り 0
-
-**まだ決まっていない・話し合い中**
-
-| 状態 | トピック | 次にすること | 更新 |
-|---|---|---|---|
-| 🔴 未決 | [浜道の辻町の名前](room/topics/001-%E6%B5%9C%E9%81%93%E3%81%AE%E8%BE%BB%E7%94%BA%E3%81%AE%E5%90%8D%E5%89%8D.md) | 作者が、名前を変えるかどうかを決める | 2026-12-13 |
-| 🔴 未決 | [第一部 二十二章「替え馬」を足すか](room/topics/002-%E7%AC%AC%E4%B8%80%E9%83%A8%E4%BA%8C%E5%8D%81%E4%BA%8C%E7%AB%A0%E3%81%AE%E6%9B%BF%E3%81%88%E9%A6%AC.md) | 作者が、足すかどうかを決める（任意） | 2026-12-13 |
-| 🔴 未決 | [アツィルトのミスリル：「山をミスリルに変えた」と「鉱脈から集めた」](room/topics/003-%E3%82%A2%E3%83%84%E3%82%A3%E3%83%AB%E3%83%88%E3%81%AE%E3%83%9F%E3%82%B9%E3%83%AA%E3%83%AB%E3%81%AE%E8%A9%B1.md) | 作者が、二つの話をどう両立させるか決める | 2026-12-13 |
-| 🟡 相談中 | [GitHub のページの公開と、この相談部屋](room/topics/007-GitHub%E3%81%AE%E5%85%AC%E9%96%8B%E3%81%A8%E7%9B%B8%E8%AB%87%E9%83%A8%E5%B1%8B.md) | 作者が days-index-preview を公開にし、Pages で main・/(root) を選ぶ | 2026-12-13 |
-| 🔵 合意 | [設定資料と本文への反映（引き継ぎ R56）](room/topics/008-%E8%A8%AD%E5%AE%9A%E3%81%A8%E6%9C%AC%E6%96%87%E3%81%B8%E3%81%AE%E5%8F%8D%E6%98%A0.md) | 作者が、地球儀 R56・引き継ぎ R56・早見表 R56 を別のAIに渡して反映する | 2026-12-13 |
-
-[すべてのトピック（実装済・見送りも）](room/README.md)
-<!-- 表ここまで -->
-
-書き込み方：上の表のトピックを開き、右上の鉛筆（Edit）で下に足す。新しいトピックは [room/topics](room/topics/) で「Add file」。約束は [相談部屋の使い方](room/README.md)。
-
-## 地図
-
-- 地球儀 R56：[ファイル（globe.html）](globe.html)。約22MBで GitHub の画面には出ないので、開いた先の「…」→「Download」で落としてブラウザで開く（回せる）。公開後は上のページ版で回せる
-- 早見表：まだつないでいない
-
-## 本文
-
-- 第一部：まだつないでいない
-- 第二部：まだつないでいない
-
-## 設定資料
-
-- 世界設定資料集：まだつないでいない
-- 物語構想・展開案：まだつないでいない
-- 言語・命名規則：まだつないでいない
-
-## 作業資料
-
-- 執筆・推敲中の資料：まだつないでいない
-- アーカイブ：まだつないでいない
+[相談部屋の使い方](room/README.md)
