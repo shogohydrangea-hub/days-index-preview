@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DAYS 相談部屋</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4efe6,#14110d);--ink:light-dark(#2a2018,#efe6d6);--sub:light-dark(#6e5f4f,#b3a48f);--line:light-dark(#d9cdb8,#3a3128);--card:light-dark(#fbf8f2,#1d1914);--acc:light-dark(#542a24,#e0a58c);--sea:light-dark(#3f6e78,#7fb2bc)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Shippori Mincho",serif;line-height:1.2;margin:0}
+a{color:var(--acc)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--sea);color:#f7f1e6;padding:28px 20px 24px}
+header .in{max-width:960px;margin:auto}
+header a{color:#f7f1e6}
+header h1{font-size:clamp(32px,6vw,46px);font-weight:800;margin-top:6px}
+header p{margin:8px 0 0;opacity:.92}
+.bar{max-width:960px;margin:auto;padding:14px 20px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line)}
+.bar button{font:inherit;font-size:15px;padding:8px 14px;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar button:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+.bar .n{opacity:.7;margin-left:4px}
+.bar .new{margin-left:auto;font-weight:700}
+</style>
+<header><div class="in">
+<a href="index.html">← DAYS 資料目次</a>
+<h1>相談部屋</h1>
+<p>作者・Claude・ChatGPT の相談をトピックごとに。決めるのは作者。状態で、何が決まり何が残っているかが分かる。</p>
+</div></header>
+<div class="bar" id="bar"></div>
+
+<style>
+main{max-width:960px;margin:auto;padding:16px 20px 48px;display:grid;gap:12px}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;border-left:6px solid var(--c)}
+summary{list-style:none;cursor:pointer;padding:14px 16px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline}
+summary::-webkit-details-marker{display:none}
+.st{grid-row:span 2;font-weight:700;font-size:14px;color:#fff;background:var(--c);border-radius:6px;padding:2px 10px;white-space:nowrap}
+.tt{font-weight:700;font-size:17px}
+.meta{font-size:14px;color:var(--sub)}
+.body{padding:0 16px 16px;border-top:1px solid var(--line)}
+.body h3{font-family:inherit;font-size:15px;margin:18px 0 4px;color:var(--sub)}
+.body h3 b{color:var(--ink)}
+.body p,.body ul{margin:4px 0}
+.body ul{padding-left:1.3em}
+.body pre{overflow-x:auto;background:var(--bg);padding:8px;border-radius:6px}
+.edit{display:inline-block;margin-top:14px;font-size:14px}
+.msg{color:var(--sub)}
+footer{max-width:960px;margin:auto;padding:0 20px 40px;color:var(--sub);font-size:14px}
+</style>
+<main id="list"><p class="msg">トピックを読み込んでいます…</p></main>
+<footer>書き方：<a href="https://github.com/shogohydrangea-hub/days-index-preview/blob/gh-pages/room/README.md">room/README.md</a>。書き込みは GitHub の各ファイルの「編集」から（下の「このトピックに書き込む」）。</footer>
+
+<script>
+{
+const REPO='shogohydrangea-hub/days-index-preview',BR='gh-pages',DIR='room/topics';
+const ST=[['未決','#b5452f'],['相談中','#c18a1e'],['合意','#3f6e78'],['実装済','#4d7a3a'],['見送り','#8a8175']];
+const color=s=>(ST.find(x=>x[0]===s)||['','#8a8175'])[1];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inline=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');
+function md(src){
+  const out=[];let list=null,pre=null;
+  for(const line of src.split('\n')){
+    if(pre!==null){if(line.startsWith('```')){out.push('<pre>'+esc(pre.join('\n'))+'</pre>');pre=null}else pre.push(line);continue}
+    if(line.startsWith('```')){pre=[];continue}
+    const li=line.match(/^\s*[-*] (.*)/);
+    if(li){if(!list){list=[];}list.push('<li>'+inline(li[1])+'</li>');continue}
+    if(list){out.push('<ul>'+list.join('')+'</ul>');list=null}
+    const h=line.match(/^#{1,4} (.*)/);
+    if(h){const m=h[1].match(/^(\S+ \S+) (.*)$/);out.push('<h3>'+(m?esc(m[1])+' <b>'+esc(m[2])+'</b>':esc(h[1]))+'</h3>');continue}
+    if(line.trim())out.push('<p>'+inline(line)+'</p>');
+  }
+  if(list)out.push('<ul>'+list.join('')+'</ul>');
+  return out.join('');
+}
+function parse(name,text){
+  const m=text.match(/^---\s*\n([\s\S]*?)\n---\s*\n?([\s\S]*)$/);const head={},body=m?m[2]:text;
+  if(m)for(const l of m[1].split('\n')){const i=l.indexOf(':');if(i>0)head[l.slice(0,i).trim()]=l.slice(i+1).trim()}
+  return {name,title:head.title||name,status:head.status||'相談中',updated:head.updated||'',next:head.next||'',body};
+}
+let topics=[],filter='すべて';
+function draw(){
+  const bar=document.getElementById('bar');
+  const counts=Object.fromEntries(ST.map(([s])=>[s,topics.filter(t=>t.status===s).length]));
+  bar.innerHTML=[['すべて',topics.length],...ST.map(([s])=>[s,counts[s]])].map(([s,n])=>`<button type="button" data-f="${esc(s)}" aria-pressed="${s===filter}">${esc(s)}<span class="n">${n}</span></button>`).join('')
+    +`<a class="new" href="https://github.com/${REPO}/new/${BR}/${DIR}">＋ 新しいトピック</a>`;
+  const order=s=>{const i=ST.findIndex(x=>x[0]===s);return i<0?9:i};
+  const shown=topics.filter(t=>filter==='すべて'||t.status===filter).sort((a,b)=>order(a.status)-order(b.status)||b.updated.localeCompare(a.updated)||a.name.localeCompare(b.name));
+  document.getElementById('list').innerHTML=shown.length?shown.map(t=>`<details style="--c:${color(t.status)}"><summary><span class="st">${esc(t.status)}</span><span class="tt">${esc(t.title)}</span><span class="meta">更新 ${esc(t.updated)}${t.next?'　次：'+esc(t.next):''}</span></summary><div class="body">${md(t.body)}<a class="edit" href="https://github.com/${REPO}/edit/${BR}/${DIR}/${encodeURIComponent(t.name)}">このトピックに書き込む（GitHub）</a></div></details>`).join(''):'<p class="msg">この状態のトピックはない。</p>';
+}
+document.getElementById('bar').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(b){filter=b.dataset.f;draw()}});
+async function names(){
+  try{const r=await fetch(`https://api.github.com/repos/${REPO}/contents/${DIR}?ref=${BR}`);if(r.ok){const j=await r.json();const n=j.filter(f=>f.name.endsWith('.md')).map(f=>f.name);if(n.length)return n}}catch(e){}
+  const r=await fetch('room/list.txt',{cache:'no-store'});return (await r.text()).split('\n').map(s=>s.trim()).filter(s=>s.endsWith('.md'));
+}
+(async()=>{
+  try{
+    const list=await names();
+    topics=(await Promise.all(list.map(async n=>{try{const r=await fetch(`${DIR}/${encodeURIComponent(n)}`,{cache:'no-store'});return r.ok?parse(n,await r.text()):null}catch(e){return null}}))).filter(Boolean);
+    draw();
+  }catch(e){document.getElementById('list').innerHTML='<p class="msg">トピックを読み込めなかった。GitHub Pages の上で開いているか確かめてください。</p>'}
+})();
+}
+</script>
+</body>
+</html>
