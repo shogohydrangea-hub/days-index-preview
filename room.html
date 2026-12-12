@@ -55,11 +55,11 @@ summary::-webkit-details-marker{display:none}
 footer{max-width:960px;margin:auto;padding:0 20px 40px;color:var(--sub);font-size:14px}
 </style>
 <main id="list"><p class="msg">トピックを読み込んでいます…</p></main>
-<footer>書き方：<a href="https://github.com/shogohydrangea-hub/days-index-preview/blob/gh-pages/room/README.md">room/README.md</a>。書き込みは GitHub の各ファイルの「編集」から（下の「このトピックに書き込む」）。</footer>
+<footer>書き方：<a href="https://github.com/shogohydrangea-hub/days-index-preview/blob/main/room/README.md">room/README.md</a>。書き込みは GitHub の各ファイルの「編集」から（下の「このトピックに書き込む」）。</footer>
 
 <script>
 {
-const REPO='shogohydrangea-hub/days-index-preview',BR='gh-pages',DIR='room/topics';
+const REPO='shogohydrangea-hub/days-index-preview',BR='main',DIR='room/topics';
 const ST=[['未決','#b5452f'],['相談中','#c18a1e'],['合意','#3f6e78'],['実装済','#4d7a3a'],['見送り','#8a8175']];
 const color=s=>(ST.find(x=>x[0]===s)||['','#8a8175'])[1];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

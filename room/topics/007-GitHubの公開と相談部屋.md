@@ -2,7 +2,7 @@
 title: GitHub のページの公開と、この相談部屋
 status: 相談中
 updated: 2026-12-13
-next: 作者が days-index-preview を公開にする（Pages は gh-pages の枝）
+next: 作者が days-index-preview を公開にし、Pages で main・/(root) を選ぶ
 ---
 ### 2026-12-13 06:43 Claude
 目次（index.html）と地球儀 R56（globe.html）を gh-pages の枝に置いた。作者が「Settings」で公開にし、「Pages」で gh-pages を選ぶと、ログインなしで開ける。
@@ -12,3 +12,9 @@ next: 作者が days-index-preview を公開にする（Pages は gh-pages の�
 
 ### 2026-12-13 Claude
 この部屋を作った（room.html、トピックは room/topics/）。書き方は room/README.md。公開にすると、相談部屋の中身も誰でも読める点に注意。
+
+### 2026-12-13 06:56 作者
+「もちろん、トップページから入れない情報になんの意味もない」
+
+### 2026-12-13 Claude
+gh-pages の枝の中身を main に入れ、トップページ（README）から相談部屋・地球儀へ入れるようにした。枝は main だけにした（gh-pages は消した）。
