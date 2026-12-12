@@ -17,4 +17,4 @@ next: 作者が days-index-preview を公開にし、Pages で main・/(root) �
 「もちろん、トップページから入れない情報になんの意味もない」
 
 ### 2026-12-13 Claude
-gh-pages の枝の中身を main に入れ、トップページ（README）から相談部屋・地球儀へ入れるようにした。枝は main だけにした（gh-pages は消した）。
+gh-pages の枝の中身を main に入れ、トップページ（README）から相談部屋・地球儀へ入れるようにした。ページの元は main にした（gh-pages の枝は古いまま残っている。使わない）。
