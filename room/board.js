@@ -58,6 +58,8 @@
       link.className = "topic";
       link.href = "https://github.com/" + repo + "/issues/" + issue.number;
       link.id = "issue-" + issue.number;
+      link.target = "_blank";
+      link.rel = "noopener";
       link.style.setProperty("--status", colors.get(issue.status) || "#a7b9bc");
       title.textContent = issue.title;
       status.className = "badge";
