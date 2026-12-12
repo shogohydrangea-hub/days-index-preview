@@ -3,7 +3,9 @@
 [相談部屋](#相談部屋) · [地図](#地図) · [本文](#本文) · [設定資料](#設定資料) · [作業資料](#作業資料)
 
 目次の試作です。つないだ資料から順にリンクを足していきます。
-デザインしたページ版（[目次](https://shogohydrangea-hub.github.io/days-index-preview/)・[相談部屋](https://shogohydrangea-hub.github.io/days-index-preview/room.html)・[地球儀](https://shogohydrangea-hub.github.io/days-index-preview/globe.html)）は、リポジトリを公開にして Pages を有効にするまで開けない（404 になる）。非公開のあいだは、このトップページから使う。
+**ページ版（見やすい方）**：[目次](https://shogohydrangea-hub.github.io/days-index-preview/) ・ [相談部屋](https://shogohydrangea-hub.github.io/days-index-preview/room.html) ・ [地球儀](https://shogohydrangea-hub.github.io/days-index-preview/globe.html)（ログイン不要。公開して Pages を有効にしたあとに開ける）
+
+この README は GitHub の中で使う控えの目次。
 
 ## 相談部屋
 
