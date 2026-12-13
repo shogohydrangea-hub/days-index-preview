@@ -1,0 +1,436 @@
+// DAYS 読むページ。本文・資料・編集会議を、しょうごの読み取り専用の鍵で GitHub から取得して表示する。
+// 安全のための決まり（#16）：外部のプログラムを読み込まない／取得した中身は textContent だけで描画する／
+// 鍵と本文は URL・ログ・永続保存に残さない（保存するのは、合言葉で暗号化した鍵・読み位置・文字の大きさ・並び順だけ）。
+"use strict";
+(() => {
+  const OWNER = "shogohydrangea-hub", REPO = "days-manuscripts";
+  const API = "https://api.github.com/repos/" + OWNER + "/" + REPO;
+  const WEB = "https://github.com/" + OWNER + "/" + REPO;
+  const DOCS = [
+    { key: "part1", shelf: "本文", name: "第一部『名もなき月』", path: "text/第一部_名もなき月.txt", novel: true },
+    { key: "part2", shelf: "本文", name: "第二部『歩みの先に』", path: "text/第二部_歩みの先に.md", novel: true },
+    { key: "s01", shelf: "常設資料", name: "世界設定資料集", path: "setting/01_世界設定資料集.txt" },
+    { key: "s02", shelf: "常設資料", name: "物語構想・展開案", path: "setting/02_物語構想・展開案.txt" },
+    { key: "s03", shelf: "常設資料", name: "言語・命名規則", path: "setting/03_言語・命名規則.txt" },
+    { key: "s04", shelf: "常設資料", name: "執筆・推敲指針", path: "setting/04_執筆・推敲指針.txt" },
+    { key: "s05a", shelf: "常設資料", name: "本文記録 第一部", path: "setting/05_本文記録_第一部.md" },
+    { key: "s05b", shelf: "常設資料", name: "本文記録 第二部", path: "setting/05_本文記録_第二部.md" },
+    { key: "quick", shelf: "常設資料", name: "早見表", path: "setting/DAYS_早見表.txt" },
+    { key: "rules", shelf: "編集会議", name: "編集会議の決まり", path: "編集会議.md" },
+    { key: "readme", shelf: "編集会議", name: "README（入口）", path: "README.md" },
+  ];
+  const NEW_TOPIC = WEB + "/issues/new?labels=DAYS%E7%9B%B8%E8%AB%87%2C%E7%9B%B8%E8%AB%87%E4%B8%AD";
+  const NEW_DEBATE = WEB + "/issues/new?labels=DAYS%E7%9B%B8%E8%AB%87%2CDAYS%E5%8D%94%E8%AD%B0%2C%E7%9B%B8%E8%AB%87%E4%B8%AD%2C%E5%8D%94%E8%AD%B0%EF%BC%9A%E6%8B%A1%E6%95%A3&title=%E3%80%90%E5%8D%94%E8%AD%B0%E3%80%91&body=%E6%AE%B5%E9%9A%8E%EF%BC%9A%E6%8B%A1%E6%95%A3%0A%0A%23%23%20%E6%B1%BA%E3%82%81%E3%82%8B%E3%81%93%E3%81%A8%0A%EF%BC%881%E8%A1%8C%E3%81%A7%EF%BC%89%0A%0A%23%23%20%E5%95%8F%E3%81%84%E3%83%BB%E8%83%8C%E6%99%AF%0A%0A%0A%23%23%20%E6%A1%88%E3%81%AE%E4%B8%80%E8%A6%A7%0A-%20%0A%0A%23%23%20%E3%81%9D%E3%82%8C%E3%81%9E%E3%82%8C%E3%81%AE%E6%8E%A8%E3%81%97%E3%81%A8%E7%90%86%E7%94%B1%0A-%20%E3%83%A9%E3%82%A4%E3%83%A9%EF%BC%9A%0A-%20%E3%83%AA%E3%83%AA%E3%82%A3%EF%BC%9A%0A%0A%23%23%20%E5%89%B2%E3%82%8C%E3%81%9F%E7%82%B9%E3%81%A8%E7%90%86%E7%94%B1%0A%0A%0A%23%23%20%E3%81%97%E3%82%87%E3%81%86%E3%81%94%E3%81%B8%E3%81%AE%E8%B3%AA%E5%95%8F%0A1.%20%0A";
+  const STATES = ["相談中", "決定待ち", "合意", "実装済", "見送り"];
+  const DONE = ["実装済", "見送り"];
+  const VAULT = "days-reader-vault", PREFS = "days-reader-prefs";
+
+  // ---- 状態（メモリだけ） ----
+  let token = null;
+  const cache = new Map(); // 本文・議題の中身。メモリにだけ置き、タブを閉じれば消える
+  // ロックのたびに世代を進め、通信中の応答を捨てる。画面を切り替えるたびに routeSeq を進め、古い画面の応答で上書きしない。
+  let gen = 0, routeSeq = 0, ctrl = new AbortController();
+  class Stale extends Error { }
+
+  // ---- 小さな道具 ----
+  const $ = id => document.getElementById(id);
+  function el(tag, attrs, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === "class") e.className = v;
+      else if (k === "text") e.textContent = v;
+      else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? "" : v);
+    }
+    for (const k of kids.flat()) if (k != null) e.append(k);
+    return e;
+  }
+  function store(key, value) { try { value == null ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; } }
+  function load(key) { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { return null; } }
+  const prefs = Object.assign({ fs: 1.06, order: "old", pos: {} }, load(PREFS) || {});
+  function savePrefs() { store(PREFS, prefs); }
+  const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  function jst(iso) {
+    const t = new Date(iso);
+    return new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(t);
+  }
+
+  // ---- 合言葉で鍵を暗号化（PBKDF2 + AES-GCM） ----
+  const ITERATIONS = 600000; // OWASP の PBKDF2-HMAC-SHA256 の目安
+  async function deriveKey(pass, salt, iterations) {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  async function seal(tok, pass) {
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await deriveKey(pass, salt, ITERATIONS), new TextEncoder().encode(tok));
+    if (!store(VAULT, { v: 2, it: ITERATIONS, salt: b64(salt), iv: b64(iv), ct: b64(ct) })) return false;
+    try { return (await unseal(pass)) === tok; } catch (e) { store(VAULT, null); return false; }
+  }
+  async function unseal(pass) {
+    const v = load(VAULT);
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(v.iv) }, await deriveKey(pass, unb64(v.salt), v.it || 310000), unb64(v.ct));
+    return new TextDecoder().decode(pt);
+  }
+  function weakPass(p) { return p.length < 12 || /^\d+$/.test(p); }
+
+  // ---- GitHub ----
+  class AuthError extends Error { }
+  async function gh(path, raw) {
+    if (path && !path.startsWith("/")) throw new Error("取得先が不正です。");
+    const g = gen;
+    const res = await fetch(API + path, {
+      headers: { Authorization: "Bearer " + token, Accept: raw ? "application/vnd.github.raw+json" : "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+      cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", redirect: "error", signal: ctrl.signal,
+    });
+    if (g !== gen) throw new Stale();
+    if (res.status === 401) throw new AuthError("鍵が無効か、期限が切れています。");
+    if (!res.ok) throw new Error("取得できませんでした（" + res.status + "）。鍵の権限か、ファイルの場所を確かめてください。");
+    const body = raw ? await res.text() : await res.json();
+    if (g !== gen) throw new Stale();
+    return body;
+  }
+  function keep(key, value, g) { if (g === gen) cache.set(key, value); return value; }
+  const enc = p => p.split("/").map(encodeURIComponent).join("/");
+  async function getDoc(d) {
+    if (cache.has("doc:" + d.key)) return cache.get("doc:" + d.key);
+    const g = gen;
+    return keep("doc:" + d.key, await gh("/contents/" + enc(d.path), true), g);
+  }
+  async function getIssues() {
+    if (!cache.has("issues")) {
+      const g = gen, all = [];
+      for (let page = 1; page <= 5; page++) {
+        const batch = await gh("/issues?labels=" + encodeURIComponent("DAYS相談") + "&state=all&per_page=100&page=" + page);
+        all.push(...batch.filter(i => !i.pull_request));
+        if (batch.length < 100) break;
+      }
+      return keep("issues", all, g);
+    }
+    return cache.get("issues");
+  }
+  async function getThread(n) {
+    if (!cache.has("issue:" + n)) {
+      const g = gen;
+      const issue = await gh("/issues/" + n);
+      const comments = [];
+      for (let page = 1; page <= 10; page++) {
+        const batch = await gh("/issues/" + n + "/comments?per_page=100&page=" + page);
+        comments.push(...batch);
+        if (batch.length < 100) break;
+      }
+      return keep("issue:" + n, { issue, comments }, g);
+    }
+    return cache.get("issue:" + n);
+  }
+
+  // ---- 文字だけで描画する簡単な Markdown ----
+  const CHAPTER_TXT = /^(序章|終章|[一二三四五六七八九十]+章)　/;
+  function inline(text) {
+    // **太字**、`コード`、[文字](https://…)、https://… だけを扱う。ほかはすべて文字として出す。
+    const out = [];
+    const re = /\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\((https:\/\/[^\s)]+)\)|(https:\/\/[^\s<>」』）)]+)/g;
+    let last = 0, m;
+    while ((m = re.exec(text))) {
+      if (m.index > last) out.push(document.createTextNode(text.slice(last, m.index)));
+      if (m[1] != null) out.push(el("strong", { text: m[1] }));
+      else if (m[2] != null) out.push(el("code", { text: m[2] }));
+      else {
+        const href = m[4] || m[5], label = m[3] || m[5];
+        out.push(el("a", { href, text: label, target: "_blank", rel: "noopener noreferrer" }));
+      }
+      last = re.lastIndex;
+    }
+    if (last < text.length) out.push(document.createTextNode(text.slice(last)));
+    return out;
+  }
+  function render(src, opts) {
+    const box = el("div", { class: "text" + (opts.novel ? " novel" : "") });
+    const heads = [];
+    const clean = src.replace(/<!--[\s\S]*?-->/g, "").replace(/<\/?sub>/g, "").replace(/\r/g, "");
+    const lines = clean.split("\n");
+    let list = null, table = null;
+    const flush = () => { list = null; table = null; };
+    lines.forEach((line, i) => {
+      const t = line.trim();
+      let m;
+      if (opts.txt && CHAPTER_TXT.test(line)) {
+        flush();
+        const h = el("h2", { id: "h" + heads.length, text: line.trim() });
+        heads.push([line.trim().split("　")[0], h.id]); box.append(h); return;
+      }
+      if ((m = /^(#{1,6})\s+(.*)$/.exec(t)) && !opts.txt) {
+        flush();
+        const level = Math.min(4, Math.max(2, m[1].length));
+        const h = el("h" + level, { id: "h" + heads.length }, inline(m[2]));
+        if (m[1].length <= 2) heads.push([m[2].split("　")[0].slice(0, 12), h.id]);
+        box.append(h); return;
+      }
+      if (/^(━+|-{3,}|\*{3,})$/.test(t)) { flush(); if (!/^━+$/.test(t)) box.append(el("hr")); return; }
+      if (t.startsWith("|") && t.endsWith("|")) {
+        if (/^\|[\s:|-]+\|$/.test(t)) return;
+        if (!table) { table = el("table"); box.append(table); list = null; }
+        const tr = el("tr");
+        for (const cell of t.slice(1, -1).split("|")) tr.append(el("td", {}, inline(cell.trim().replace(/\\\./g, "."))));
+        table.append(tr); return;
+      }
+      if ((m = /^\s*(?:[-*・]|\d+\.)\s+(.*)$/.exec(line)) && !opts.novel) {
+        if (!list) { list = el("ul"); box.append(list); table = null; }
+        list.append(el("li", {}, inline(m[1]))); return;
+      }
+      flush();
+      if ((m = /^>\s?(.*)$/.exec(t))) { box.append(el("blockquote", {}, inline(m[1]))); return; }
+      if (!t) { box.append(el("p", { class: "gap" })); return; }
+      box.append(el("p", {}, inline(line.replace(/\\\./g, "."))));
+    });
+    return { box, heads };
+  }
+
+  // ---- 読み位置 ----
+  function barHeight() { return document.querySelector(".bar").offsetHeight; }
+  function syncBar() { document.documentElement.style.setProperty("--barh", (barHeight() + 8) + "px"); }
+  addEventListener("resize", syncBar);
+  let posTimer = null, current = null;
+  function trackPosition(key, box) {
+    const blocks = [...box.children];
+    current = () => {
+      let lo = 0, hi = blocks.length - 1, ans = 0;
+      while (lo <= hi) { const mid = (lo + hi) >> 1; if (blocks[mid].getBoundingClientRect().top < barHeight() + 4) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
+      prefs.pos[key] = ans; savePrefs();
+    };
+    return blocks;
+  }
+  addEventListener("scroll", () => { if (!current) return; clearTimeout(posTimer); posTimer = setTimeout(current, 400); }, { passive: true });
+
+  // ---- 画面 ----
+  const view = () => $("view");
+  function setTab(name) {
+    for (const a of document.querySelectorAll(".tabs a")) {
+      if (a.dataset.tab === name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    }
+  }
+  function busy(text) { view().replaceChildren(el("p", { class: "note", text: text || "読み込み中…" })); }
+  function ticket() { const r = ++routeSeq, g = gen; return () => r === routeSeq && g === gen && token != null; }
+  function fail(e, live) {
+    if (e instanceof Stale || e.name === "AbortError" || (live && !live())) return;
+    if (e instanceof AuthError) { lock(e.message); return; }
+    view().replaceChildren(el("p", { class: "msg", text: e.message || String(e) }));
+  }
+
+  function showLibrary() {
+    setTab("lib"); current = null; routeSeq++;
+    const v = view(); v.replaceChildren(el("h1", { text: "本文・資料" }));
+    for (const shelf of ["本文", "常設資料", "編集会議"]) {
+      v.append(el("h2", { class: "shelf-title", text: shelf }));
+      const ul = el("ul", { class: "shelf" });
+      for (const d of DOCS.filter(d => d.shelf === shelf)) {
+        const at = prefs.pos[d.key];
+        ul.append(el("li", {}, el("a", { href: "#doc=" + d.key }, d.name, at ? el("span", { text: "続きから" }) : null)));
+      }
+      v.append(ul);
+    }
+  }
+
+  async function showDoc(key, chapter) {
+    setTab("lib");
+    const d = DOCS.find(d => d.key === key);
+    if (!d) return showLibrary();
+    const live = ticket();
+    busy();
+    try {
+      const src = await getDoc(d);
+      if (!live()) return;
+      const { box, heads } = render(src, { novel: d.novel, txt: d.path.endsWith(".txt") });
+      const bar = el("div", { class: "docbar" },
+        el("span", { class: "title", text: d.name }),
+        el("a", { class: "btn", href: "#", text: "一覧へ" }),
+        el("a", { class: "btn", href: WEB + "/blob/main/" + enc(d.path), target: "_blank", rel: "noopener noreferrer", text: "GitHubで開く" }));
+      const kids = [bar];
+      if (heads.length > 1) {
+        const grid = el("div", { class: "toc-grid" });
+        for (const [name, id] of heads) grid.append(el("a", { href: "#", text: name, onclick: e => { e.preventDefault(); $(id).scrollIntoView(); } }));
+        kids.push(el("details", { class: "toc" }, el("summary", { text: "目次（" + heads.length + "）" }), grid));
+      }
+      kids.push(box);
+      view().replaceChildren(...kids);
+      const blocks = trackPosition(d.key, box);
+      const target = chapter ? heads.find(([n]) => n === chapter) : null;
+      if (target) $(target[1]).scrollIntoView();
+      else if (prefs.pos[d.key] && blocks[prefs.pos[d.key]]) blocks[prefs.pos[d.key]].scrollIntoView();
+      else scrollTo(0, 0);
+    } catch (e) { fail(e, live); }
+  }
+
+  function stateOf(issue) { const names = issue.labels.map(l => l.name); return STATES.find(s => names.includes(s)) || (issue.state === "closed" ? "閉" : ""); }
+  // 書き込みの最後の行だけを見る（引用の中の署名は数えない）。署名は本人の証明ではない。
+  function signer(body) {
+    const lines = (body || "").replace(/(^|\n)---\n_Generated[\s\S]*$/, "").split("\n").map(s => s.trim()).filter(Boolean);
+    const m = /^—\s*(リリィ|ライラ|しょうご|Lily|Lyra)$/.exec(lines[lines.length - 1] || "");
+    return m ? ({ Lily: "リリィ", Lyra: "ライラ" }[m[1]] || m[1]) : "しょうご";
+  }
+
+  async function showMeeting(all) {
+    setTab("meeting"); current = null;
+    const live = ticket();
+    busy();
+    try {
+      const fetched = await getIssues();
+      if (!live()) return;
+      const issues = fetched.filter(i => all || (i.state === "open" && !DONE.includes(stateOf(i))));
+      issues.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+      const ul = el("ul", { class: "issues" });
+      for (const i of issues) {
+        ul.append(el("li", {}, el("a", { href: "#issue=" + i.number },
+          el("span", {}, "#" + i.number + " " + i.title),
+          el("span", { class: "meta" }, el("span", { class: "badge", text: stateOf(i) || "—" }), el("span", { text: "更新 " + jst(i.updated_at) }), el("span", { text: "返信 " + i.comments })))));
+      }
+      view().replaceChildren(
+        el("h1", { text: "編集会議" }),
+        el("div", { class: "actions" },
+          el("button", { type: "button", "aria-pressed": String(!all), onclick: () => { location.hash = "#meeting"; } , text: "進行中" }),
+          el("button", { type: "button", "aria-pressed": String(!!all), onclick: () => { location.hash = "#meeting=all"; }, text: "すべて" }),
+          el("button", { type: "button", class: "quiet", onclick: () => { cache.delete("issues"); showMeeting(all); }, text: "更新" })),
+        el("div", { class: "actions" },
+          el("a", { class: "btn", href: NEW_TOPIC, target: "_blank", rel: "noopener noreferrer", text: "新しい議題（GitHub）" }),
+          el("a", { class: "btn", href: NEW_DEBATE, target: "_blank", rel: "noopener noreferrer", text: "新しい協議（GitHub）" })),
+        issues.length ? ul : el("p", { class: "note", text: "該当する議題はありません。" }));
+    } catch (e) { fail(e, live); }
+  }
+
+  function quoteFor(body) {
+    const lines = (body || "").replace(/<\/?sub>/g, "").split("\n").map(s => s.trim()).filter(s => s && !s.startsWith("（元の書き込み") && !s.startsWith("（相談部屋"));
+    return lines.slice(0, 3).map(s => "> " + s).join("\n") + "\n\n";
+  }
+  let toastTimer = null;
+  function toast(text) { $("toast").textContent = text; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $("toast").textContent = ""; }, 4000); }
+  // リンクそのもので GitHub を開く（ポップアップとして止められないように）。クリックの間に引用を写す。
+  function quoteLink(body, url) {
+    return el("a", { class: "btn", href: url, target: "_blank", rel: "noopener noreferrer", text: "引用して返信", onclick: () => {
+      try {
+        navigator.clipboard.writeText(quoteFor(body)).then(() => toast("引用を写しました。GitHub の返信欄に貼ってください。"), () => toast("引用を写せませんでした。GitHub で直接引用してください。"));
+      } catch (e) { toast("引用を写せませんでした。GitHub で直接引用してください。"); }
+    } });
+  }
+
+  async function showIssue(n) {
+    setTab("meeting"); current = null;
+    const live = ticket();
+    busy();
+    try {
+      const { issue, comments } = await getThread(n);
+      if (!live()) return;
+      const url = WEB + "/issues/" + n;
+      const post = (who, when, body, first) => el("article", { class: "post" + (first ? " first" : "") },
+        el("header", {},
+          el("span", { class: "who", text: who }),
+          el("span", { class: "meta", text: jst(when) }),
+          quoteLink(body, url + "#new_comment_field")),
+        render(body || "", {}).box);
+      const list = comments.map(c => post(signer(c.body), c.created_at, c.body, false));
+      if (prefs.order === "new") list.reverse();
+      const toggle = el("button", { type: "button", onclick: () => { prefs.order = prefs.order === "new" ? "old" : "new"; savePrefs(); showIssue(n); }, text: prefs.order === "new" ? "新しい順（古い順にする）" : "古い順（新しい順にする）" });
+      view().replaceChildren(
+        el("div", { class: "docbar" }, el("span", { class: "title", text: "#" + n + " " + issue.title }), el("a", { class: "btn", href: "#meeting", text: "一覧へ" })),
+        el("p", { class: "meta" }, el("span", { class: "badge", text: stateOf(issue) || "—" }), " ", issue.labels.map(l => l.name).filter(x => !STATES.includes(x)).join("・")),
+        el("div", { class: "actions" },
+          el("a", { class: "btn", href: url + "#new_comment_field", target: "_blank", rel: "noopener noreferrer", text: "GitHubで返信する" }),
+          toggle,
+          el("button", { type: "button", class: "quiet", onclick: () => { cache.delete("issue:" + n); cache.delete("issues"); showIssue(n); }, text: "更新" })),
+        post(signer(issue.body), issue.created_at, issue.body, true),
+        ...list,
+        el("div", { class: "actions" }, el("a", { class: "btn", href: url + "#new_comment_field", target: "_blank", rel: "noopener noreferrer", text: "GitHubで返信する" })));
+      scrollTo(0, 0);
+    } catch (e) { fail(e, live); }
+  }
+
+  function route() {
+    if (!token) return;
+    let p = {};
+    try {
+      p = Object.fromEntries(location.hash.slice(1).split("&").filter(Boolean).map(s => { const i = s.indexOf("="); return i < 0 ? [s, ""] : [s.slice(0, i), decodeURIComponent(s.slice(i + 1))]; }));
+    } catch (e) { p = {}; }
+    if ("doc" in p) showDoc(p.doc, p.ch);
+    else if ("issue" in p && /^[1-9]\d{0,5}$/.test(p.issue)) showIssue(Number(p.issue));
+    else if ("meeting" in p) showMeeting(p.meeting === "all");
+    else showLibrary();
+  }
+
+  // ---- 鍵 ----
+  function gate(message) {
+    $("gate").hidden = false; view().hidden = true; $("tools").hidden = true;
+    const saved = !!load(VAULT);
+    $("setup").hidden = saved; $("unlock").hidden = !saved;
+    $("gate-msg").textContent = message || "";
+    (saved ? $("pass") : $("token")).focus();
+  }
+  function opened() {
+    $("gate").hidden = true; view().hidden = false; $("tools").hidden = false; syncBar();
+    $("token").value = ""; $("newpass").value = ""; $("pass").value = "";
+    route();
+  }
+  function lock(message) {
+    gen++; routeSeq++; ctrl.abort(); ctrl = new AbortController();
+    token = null; cache.clear(); current = null; clearTimeout(posTimer);
+    $("token").value = ""; $("newpass").value = ""; $("pass").value = "";
+    view().replaceChildren(); gate(message);
+  }
+  // 本文と議題を実際に読めるかを確かめる（読み取り専用かどうかは、ここでは確かめられない。鍵を作る画面で確かめる）。
+  async function check(tok) {
+    token = tok;
+    try {
+      await gh("");
+      await gh("/contents/" + enc("README.md"), true);
+      await gh("/issues?per_page=1");
+      return true;
+    } catch (e) {
+      token = null;
+      $("gate-msg").textContent = e instanceof AuthError ? e.message : "本文か議題を読む権限がありません。鍵の権限（Contents と Issues の読み取り）を確かめてください。";
+      return false;
+    }
+  }
+  let submitting = false;
+  async function once(form, job) {
+    if (submitting) return;
+    submitting = true;
+    for (const b of form.querySelectorAll("button")) b.disabled = true;
+    try { await job(); } finally { submitting = false; for (const b of form.querySelectorAll("button")) b.disabled = false; }
+  }
+
+  $("remember").addEventListener("change", e => { $("pass-row").hidden = !e.target.checked; });
+  $("setup").addEventListener("submit", e => { e.preventDefault(); once($("setup"), async () => {
+    const tok = $("token").value.trim();
+    if (!tok) return;
+    if ($("remember").checked && weakPass($("newpass").value)) { $("gate-msg").textContent = "合言葉は12文字以上にしてください（数字だけは不可）。"; return; }
+    $("gate-msg").textContent = "確かめています…";
+    if (!(await check(tok))) return;
+    let note = "";
+    if ($("remember").checked) { $("gate-msg").textContent = "保存しています…"; if (!(await seal(tok, $("newpass").value))) note = "この端末には保存できませんでした。次も鍵を入れてください。"; }
+    opened();
+    if (note) toast(note);
+  }); });
+  $("unlock").addEventListener("submit", e => { e.preventDefault(); once($("unlock"), async () => {
+    $("gate-msg").textContent = "開いています…";
+    let tok;
+    try { tok = await unseal($("pass").value); } catch (err) { $("gate-msg").textContent = "合言葉が違います。"; $("pass").select(); return; }
+    if (await check(tok)) opened();
+  }); });
+  $("forget").addEventListener("click", () => { store(VAULT, null); lock("この端末から鍵を消しました。"); });
+  $("lock").addEventListener("click", () => lock("ロックしました。"));
+  function zoom(d) { prefs.fs = Math.min(1.6, Math.max(.85, Math.round((prefs.fs + d) * 100) / 100)); savePrefs(); document.documentElement.style.setProperty("--fs", prefs.fs + "rem"); }
+  $("smaller").addEventListener("click", () => zoom(-.06));
+  $("larger").addEventListener("click", () => zoom(.06));
+  document.documentElement.style.setProperty("--fs", prefs.fs + "rem");
+  addEventListener("hashchange", route);
+  // GitHub で書き込んで戻ってきたら、議題を取り直す
+  let hiddenAt = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (!token || Date.now() - hiddenAt < 5000 || !/^#(meeting|issue)/.test(location.hash)) return;
+    for (const k of [...cache.keys()]) if (k === "issues" || k.startsWith("issue:")) cache.delete(k);
+    route();
+  });
+  syncBar();
+  gate();
+})();

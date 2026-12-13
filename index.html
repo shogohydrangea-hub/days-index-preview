@@ -154,7 +154,7 @@ footer { padding-block: .85rem 1.1rem; color: var(--mist); font-size: .8125rem; 
 <a class="entrance" id="map" href="globe.html" target="_blank" rel="noopener" data-download="globe.html" data-download-name="DAYS 地球儀 R58.html">
 <strong>地球儀</strong><span>R58 · 12/13 14:18 · 約22 MB</span>
 </a>
-<a class="entrance" id="room" href="room.html" target="_blank" rel="noopener">
+<a class="entrance" id="room" href="reader.html#meeting" target="_blank" rel="noopener">
 <strong>編集会議</strong><span>しょうご・リリィ・ライラ</span>
 </a>
 <a class="entrance" href="characters.html" target="_blank" rel="noopener"><strong>登場人物</strong></a>
@@ -205,6 +205,18 @@ footer { padding-block: .85rem 1.1rem; color: var(--mist); font-size: .8125rem; 
     a.addEventListener("click", () => setTimeout(hide, 0));
     return a;
   }
+  // 読むページ（reader.html）での資料の短い名前。本文は鍵を持つ人だけが読める
+  const READER = {
+    "text/第一部_名もなき月.txt": "part1", "text/第二部_歩みの先に.md": "part2",
+    "setting/01_世界設定資料集.txt": "s01", "setting/02_物語構想・展開案.txt": "s02",
+    "setting/03_言語・命名規則.txt": "s03", "setting/04_執筆・推敲指針.txt": "s04",
+    "setting/05_本文記録_第一部.md": "s05a", "setting/05_本文記録_第二部.md": "s05b",
+    "setting/DAYS_早見表.txt": "quick",
+  };
+  function readerKey(href) {
+    const m = /\/blob\/main\/(.+)$/.exec(href || "");
+    return m ? READER[decodeURIComponent(m[1])] : undefined;
+  }
   function hide() { menu.hidden = true; backdrop.hidden = true; if (from) from.setAttribute("aria-expanded", "false"); from = null; }
   for (const a of document.querySelectorAll("a[data-download]")) {
     a.setAttribute("aria-haspopup", "menu");
@@ -215,16 +227,17 @@ footer { padding-block: .85rem 1.1rem; color: var(--mist); font-size: .8125rem; 
       hide();
       from = a;
       a.setAttribute("aria-expanded", "true");
-      const items = [item("開く", a.getAttribute("href"), null), item("ダウンロード", a.dataset.download, a.dataset.downloadName || "")];
+      const key = readerKey(a.getAttribute("href"));
+      const items = [];
+      if (key) items.push(item("読む", "reader.html#doc=" + key, null));
+      items.push(item("GitHubで開く", a.getAttribute("href"), null), item("ダウンロード", a.dataset.download, a.dataset.downloadName || ""));
       if (a.dataset.chapters) {
-        const href = a.getAttribute("href") + "?plain=1#L";
         const grid = document.createElement("div");
         grid.className = "chapters";
-        grid.append(...JSON.parse(a.dataset.chapters).map(([name, line]) => item(name, href + line, null)));
+        grid.append(...JSON.parse(a.dataset.chapters).map(([name, line]) => item(name, key ? "reader.html#doc=" + key + "&ch=" + encodeURIComponent(name) : a.getAttribute("href") + "?plain=1#L" + line, null)));
         const label = document.createElement("span");
         label.className = "label";
-        label.textContent = "章を選んで開く";
-        items.splice(0, 1);
+        label.textContent = "章を選んで読む";
         items.push(label, grid);
       }
       menu.classList.toggle("wide", Boolean(a.dataset.chapters));

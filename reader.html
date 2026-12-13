@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://api.github.com; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>DAYS 読む</title>
+<link rel="stylesheet" href="reader/reader.css">
+<script src="reader/reader.js" defer></script>
+</head>
+<body>
+<header class="bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="#">DAYS</a>
+    <nav class="tabs" aria-label="切り替え">
+      <a href="#" data-tab="lib">本文・資料</a>
+      <a href="#meeting" data-tab="meeting">編集会議</a>
+    </nav>
+    <div class="tools" id="tools" hidden>
+      <button type="button" id="smaller" aria-label="文字を小さく">A−</button>
+      <button type="button" id="larger" aria-label="文字を大きく">A＋</button>
+      <button type="button" id="lock">ロック</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <section id="gate" hidden>
+    <h1>鍵を入れて開く</h1>
+    <p class="note">本文と議題は非公開です。GitHub で作った読み取り専用の鍵（fine-grained token）で読みます。このページには中身は入っていません。</p>
+    <form id="setup" autocomplete="on">
+      <input type="text" name="username" autocomplete="username" value="days-reader" class="sr" tabindex="-1" aria-hidden="true">
+      <label>鍵<input type="password" id="token" name="password" autocomplete="current-password" required spellcheck="false"></label>
+      <label class="check"><input type="checkbox" id="remember"> この端末に合言葉付きで保存する（次から合言葉だけで開く）</label>
+      <label id="pass-row" hidden>合言葉（12文字以上。数字だけは不可。長い言葉の組み合わせがおすすめ）<input type="password" id="newpass" autocomplete="new-password" minlength="12"></label>
+      <button type="submit">開く</button>
+    </form>
+    <form id="unlock" hidden>
+      <label>合言葉<input type="password" id="pass" autocomplete="off" required></label>
+      <button type="submit">開く</button>
+      <button type="button" id="forget" class="quiet">この端末から鍵を消す</button>
+    </form>
+    <p class="msg" id="gate-msg" role="status"></p>
+  </section>
+
+  <section id="view" hidden></section>
+  <p class="toast" id="toast" role="status" aria-live="polite"></p>
+</main>
+</body>
+</html>
