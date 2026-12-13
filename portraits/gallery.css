@@ -84,3 +84,5 @@ html:has(.viewer[open]) { overflow: hidden; }
 
 .viewer-prev { left: max(.3rem, env(safe-area-inset-left)); }
 .viewer-next { right: max(.3rem, env(safe-area-inset-right)); }
+
+.viewer-action[hidden] { display: none; }
