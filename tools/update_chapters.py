@@ -2,7 +2,8 @@
 使い方：python3 tools/update_chapters.py <days-manuscripts のフォルダ>
 本文が更新されたら、ライラが手元の正本の写しで走らせて push する（自動にはしない。2026-12-13 しょうご）。
 見出しの決まり：行頭が「序章」「一章」〜「四十章」（漢数字）「終章」のあとに全角空白。第二部（.md）は「## 」で始まる行。
-見つかった章だけボタンになる。"""
+見つかった章だけボタンになる。
+本文の下の小さい行の、章数・文字数（空白と改行を除く）・ファイルの大きさもここで書き直す。版と日時は更新した人が書く。"""
 import json
 import pathlib
 import re
@@ -27,5 +28,15 @@ for path, heading in files.items():
     link = re.compile(r'(<a href="' + re.escape(href) + r'"[^>]*?)(?: data-chapters=\'[^\']*\')?(>)')
     html, count = link.subn(lambda m: m.group(1) + " data-chapters='" + data + "'" + m.group(2), html)
     assert count == 1, (path, count)
-    print(path, len(chapters), "章")
+    text = "\n".join(lines)
+    chars = len(re.sub(r"\s", "", text))
+    size = (source / path).stat().st_size
+    stats = f"{len(chapters)}章 · 約{chars / 10000:.1f}万字 · {size / 1024:.0f} KB"
+    meta = re.compile(r'(<a href="' + re.escape(href) + r'"[^>]*>[^<]*</a><small class="meta">)([^<]*)(</small>)')
+    def keep_version(m):
+        parts = m.group(2).split(" · ")[:2]
+        return m.group(1) + " · ".join(parts + [stats]) + m.group(3)
+    html, count = meta.subn(keep_version, html)
+    assert count == 1, (path, "meta", count)
+    print(path, stats)
 index.write_text(html)
