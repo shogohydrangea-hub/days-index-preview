@@ -109,6 +109,13 @@ footer { padding-block: .85rem 1.1rem; color: var(--mist); font-size: .8125rem; 
 }
 
 @media (max-width: 37.5rem) { #text .shelf { display: block; } }
+.shelf-save { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: .35rem; }
+.shelf-save span { color: var(--mist); font-size: .8em; }
+.shelf-save:hover, .shelf-save:hover span { color: var(--lamp); }
+.choice.wide { width: min(24rem, calc(100vw - 16px)); }
+.choice .chapters { flex-basis: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(4.9rem, 1fr)); gap: .3rem; }
+.choice .chapters a { justify-content: center; padding: .2rem .25rem; white-space: nowrap; font-size: .85rem; }
+.choice .label { flex-basis: 100%; color: var(--mist); font-size: .8rem; }
 .choice { position: absolute; z-index: 10; display: flex; flex-wrap: wrap; max-width: calc(100vw - 16px); gap: .35rem; padding: .4rem; border: 1px solid var(--brass); border-radius: 4px; background: var(--card); box-shadow: 0 6px 18px #0008; }
 .choice[hidden] { display: none; }
 .choice a { min-height: 2.5rem; display: inline-flex; align-items: center; padding: .2rem .9rem; border: 1px solid var(--line); border-radius: 3px; background: var(--deep); color: var(--moon); text-decoration: none; font-size: .9rem; }
@@ -150,15 +157,15 @@ footer { padding-block: .85rem 1.1rem; color: var(--mist); font-size: .8125rem; 
 <a class="entrance" href="characters.html" target="_blank" rel="noopener"><strong>登場人物</strong></a>
 </nav>
 <div class="shelves">
-<section id="text" data-zip="https://github.com/shogohydrangea-hub/days-manuscripts/releases/latest/download/text.zip" data-zip-name="本文">
-<h2>本文</h2>
+<section id="text">
+<h2><a class="shelf-save" href="https://github.com/shogohydrangea-hub/days-manuscripts/releases/latest/download/text.zip" download aria-label="本文をまとめて保存（zip）">本文<span aria-hidden="true">⤓</span></a></h2>
 <ul class="shelf">
-<li><a href="https://github.com/shogohydrangea-hub/days-manuscripts/blob/main/text/%E7%AC%AC%E4%B8%80%E9%83%A8_%E5%90%8D%E3%82%82%E3%81%AA%E3%81%8D%E6%9C%88.txt" target="_blank" rel="noopener" data-download="https://github.com/shogohydrangea-hub/days-manuscripts/releases/latest/download/part-1.txt">第一部『名もなき月』</a></li>
-<li><a href="https://github.com/shogohydrangea-hub/days-manuscripts/blob/main/text/%E7%AC%AC%E4%BA%8C%E9%83%A8_%E6%AD%A9%E3%81%BF%E3%81%AE%E5%85%88%E3%81%AB.md" target="_blank" rel="noopener" data-download="https://github.com/shogohydrangea-hub/days-manuscripts/releases/latest/download/part-2.md">第二部『歩みの先に』</a></li>
+<li><a href="https://github.com/shogohydrangea-hub/days-manuscripts/blob/main/text/%E7%AC%AC%E4%B8%80%E9%83%A8_%E5%90%8D%E3%82%82%E3%81%AA%E3%81%8D%E6%9C%88.txt" target="_blank" rel="noopener" data-download="https://github.com/shogohydrangea-hub/days-manuscripts/releases/latest/download/part-1.txt" data-chapters='[["序章",11],["二章",366],["三章",726],["四章",965],["五章",1334],["六章",1690],["七章",1928],["八章",2374],["九章",2697],["十章",2937],["十一章",3396],["十二章",3760],["十三章",4246],["十四章",4760],["十五章",5280],["十六章",5983],["十七章",6525],["十八章",6957],["十九章",7267],["二十章",7876],["二十一章",8374],["二十二章",8881],["二十三章",9529],["二十四章",10032],["二十五章",10386],["二十六章",10852],["二十七章",11291]]'>第一部『名もなき月』</a></li>
+<li><a href="https://github.com/shogohydrangea-hub/days-manuscripts/blob/main/text/%E7%AC%AC%E4%BA%8C%E9%83%A8_%E6%AD%A9%E3%81%BF%E3%81%AE%E5%85%88%E3%81%AB.md" target="_blank" rel="noopener" data-download="https://github.com/shogohydrangea-hub/days-manuscripts/releases/latest/download/part-2.md" data-chapters='[["序章",11],["二章",380],["三章",684],["四章",1073],["五章",1539],["六章",1845],["七章",2123],["八章",2431],["九章",2804],["十章",3308],["十一章",3638],["十二章",4050],["十三章",4230],["十四章",4484],["十五章",4662],["十六章",4830],["十七章",5054],["十八章",5356],["十九章",5491],["二十章",5605],["二十一章",5781],["二十二章",5959]]'>第二部『歩みの先に』</a></li>
 </ul>
 </section>
-<section id="setting" data-zip="https://github.com/shogohydrangea-hub/days-manuscripts/releases/latest/download/setting.zip" data-zip-name="常設資料">
-<h2>常設資料</h2>
+<section id="setting">
+<h2><a class="shelf-save" href="https://github.com/shogohydrangea-hub/days-manuscripts/releases/latest/download/setting.zip" download aria-label="常設資料をまとめて保存（zip）">常設資料<span aria-hidden="true">⤓</span></a></h2>
 <ul class="shelf">
 <li><a href="https://github.com/shogohydrangea-hub/days-manuscripts/blob/main/setting/01_%E4%B8%96%E7%95%8C%E8%A8%AD%E5%AE%9A%E8%B3%87%E6%96%99%E9%9B%86.txt" target="_blank" rel="noopener" data-download="https://github.com/shogohydrangea-hub/days-manuscripts/releases/latest/download/world-setting.txt">世界設定資料集</a></li>
 <li><a href="https://github.com/shogohydrangea-hub/days-manuscripts/blob/main/setting/02_%E7%89%A9%E8%AA%9E%E6%A7%8B%E6%83%B3%E3%83%BB%E5%B1%95%E9%96%8B%E6%A1%88.txt" target="_blank" rel="noopener" data-download="https://github.com/shogohydrangea-hub/days-manuscripts/releases/latest/download/story-plan.txt">物語構想・展開案</a></li>
@@ -169,8 +176,8 @@ footer { padding-block: .85rem 1.1rem; color: var(--mist); font-size: .8125rem; 
 <li><a href="https://github.com/shogohydrangea-hub/days-manuscripts/blob/main/setting/DAYS_%E6%97%A9%E8%A6%8B%E8%A1%A8.txt" target="_blank" rel="noopener" data-download="https://github.com/shogohydrangea-hub/days-manuscripts/releases/latest/download/quick-reference.txt">早見表</a></li>
 </ul>
 </section>
-<section id="work" data-zip="https://github.com/shogohydrangea-hub/days-manuscripts/releases/latest/download/work.zip" data-zip-name="検討中の資料">
-<h2>検討中の資料</h2>
+<section id="work">
+<h2><a class="shelf-save" href="https://github.com/shogohydrangea-hub/days-manuscripts/releases/latest/download/work.zip" download aria-label="検討中の資料をまとめて保存（zip）">検討中の資料<span aria-hidden="true">⤓</span></a></h2>
 <ul class="shelf">
 <li><a href="https://github.com/shogohydrangea-hub/days-manuscripts/blob/main/work/%E7%AC%AC%E4%BA%8C%E9%83%A8_%E5%85%AB%E7%AB%A0_%E4%BE%AF%E7%88%B5%E8%A6%96%E7%82%B9%E8%A9%A6%E4%BD%9C.md" target="_blank" rel="noopener" data-download="https://github.com/shogohydrangea-hub/days-manuscripts/releases/latest/download/part-2-chapter-8-draft.md">第二部 第八章 侯爵視点の試作</a></li>
 </ul>
@@ -182,7 +189,6 @@ footer { padding-block: .85rem 1.1rem; color: var(--mist); font-size: .8125rem; 
 <script>
 (() => {
   const menu = document.getElementById("choice");
-  const all = "https://github.com/shogohydrangea-hub/days-manuscripts/releases/latest/download/all.zip";
   let from = null;
   function item(label, href, download) {
     const a = document.createElement("a");
@@ -205,15 +211,25 @@ footer { padding-block: .85rem 1.1rem; color: var(--mist); font-size: .8125rem; 
       from = a;
       a.setAttribute("aria-expanded", "true");
       const items = [item("開く", a.getAttribute("href"), null), item("ダウンロード", a.dataset.download, a.dataset.downloadName || "")];
-      const shelf = a.closest("section[data-zip]");
-      if (shelf) items.push(item(shelf.dataset.zipName + "をまとめて", shelf.dataset.zip, ""), item("資料を全部まとめて", all, ""));
+      if (a.dataset.chapters) {
+        const href = a.getAttribute("href") + "?plain=1#L";
+        const grid = document.createElement("div");
+        grid.className = "chapters";
+        grid.append(...JSON.parse(a.dataset.chapters).map(([name, line]) => item(name, href + line, null)));
+        const label = document.createElement("span");
+        label.className = "label";
+        label.textContent = "章を選んで開く";
+        items.splice(0, 1);
+        items.push(label, grid);
+      }
+      menu.classList.toggle("wide", Boolean(a.dataset.chapters));
       menu.replaceChildren(...items);
       const r = a.getBoundingClientRect();
       menu.hidden = false;
       const left = Math.min(r.left + scrollX, scrollX + document.documentElement.clientWidth - menu.offsetWidth - 8);
       menu.style.left = Math.max(8, left) + "px";
       menu.style.top = (r.bottom + scrollY + 4) + "px";
-      items[0].focus();
+      menu.querySelector("a").focus();
     });
   }
   document.addEventListener("click", event => { if (!menu.hidden && !menu.contains(event.target) && !(from && from.contains(event.target))) hide(); });
