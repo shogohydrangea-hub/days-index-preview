@@ -3,7 +3,7 @@
 本文が更新されたら、ライラが手元の正本の写しで走らせて push する（自動にはしない。2026-12-13 しょうご）。
 見出しの決まり：行頭が「序章」「一章」〜「四十章」（漢数字）「終章」のあとに全角空白。第二部（.md）は「## 」で始まる行。
 見つかった章だけボタンになる。
-本文の下の小さい行の、章数・文字数（空白と改行を除く）・ファイルの大きさもここで書き直す。版と日時は更新した人が書く。"""
+本文の下の小さい行の、章数・文字数（04 執筆・推敲指針の定義）・ファイルの大きさもここで書き直す。版と日時は更新した人が書く。"""
 import json
 import pathlib
 import re
@@ -28,10 +28,17 @@ for path, heading in files.items():
     link = re.compile(r'(<a href="' + re.escape(href) + r'"[^>]*?)(?: data-chapters=\'[^\']*\')?(>)')
     html, count = link.subn(lambda m: m.group(1) + " data-chapters='" + data + "'" + m.group(2), html)
     assert count == 1, (path, count)
-    text = "\n".join(lines)
-    chars = len(re.sub(r"\s", "", text))
+    # 文字数は 04 執筆・推敲指針の定義：章見出し・巻頭の書誌情報・区切り記号・空白・改行を除く。句読点・括弧は含む
+    chars, inside = 0, False
+    for line in lines:
+        if re.match(heading, line):
+            inside = True
+            continue
+        if not inside or re.fullmatch(r"━+|-{3,}|\*{3,}", line.strip()):
+            continue
+        chars += len(re.sub(r"\s", "", line))
     size = (source / path).stat().st_size
-    stats = f"{len(chapters)}章 · 約{chars / 10000:.1f}万字 · {size / 1024:.0f} KB"
+    stats = f"{len(chapters)}章 · {chars:,}字 · {size / 1024:.0f} KB"
     meta = re.compile(r'(<a href="' + re.escape(href) + r'"[^>]*>[^<]*</a><small class="meta">)([^<]*)(</small>)')
     def keep_version(m):
         parts = m.group(2).split(" · ")[:2]
