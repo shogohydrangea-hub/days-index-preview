@@ -1,6 +1,7 @@
 (() => {
   const repo = "shogohydrangea-hub/days-index-preview";
   const filters = document.getElementById("filters");
+  const sorts = document.getElementById("sorts");
   const list = document.getElementById("topics");
   const notice = document.getElementById("notice");
   const colors = new Map([
@@ -13,8 +14,13 @@
   const dateFormat = new Intl.DateTimeFormat("ja-JP", {
     timeZone: "Asia/Tokyo", year: "numeric", month: "numeric", day: "numeric",
   });
+  const timeFormat = new Intl.DateTimeFormat("ja-JP", {
+    timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit",
+  });
   let issues = [];
   let current = "";
+  let order = "updated";
+  const orders = [["updated", "更新順"], ["created", "作成順"], ["reply", "最新の返信順"]];
 
   async function load() {
     const endpoint = new URL("https://api.github.com/repos/" + repo + "/issues");
@@ -30,6 +36,15 @@
       items.push(...batch);
       if (batch.length < 100) break;
     }
+    // 最新の返信の日時：リポジトリ全体の返信を新しい順に1回で読む
+    const lastReply = new Map();
+    try {
+      const response = await fetch("https://api.github.com/repos/" + repo + "/issues/comments?sort=created&direction=desc&per_page=100", { cache: "no-cache" });
+      if (response.ok) for (const c of await response.json()) {
+        const n = Number(c.issue_url.split("/").pop());
+        if (!lastReply.has(n)) lastReply.set(n, c.created_at);
+      }
+    } catch (e) { }
     return items.filter(issue => !issue.pull_request).map(issue => {
       const labels = issue.labels.map(label => label.name);
       const states = [...colors.keys()].filter(state => labels.includes(state));
@@ -40,6 +55,9 @@
         status: states.length === 1 ? states[0] : "",
         badge: states.length > 1 ? "状態が複数" : "状態未設定",
         updated: dateFormat.format(new Date(issue.updated_at)),
+        updatedAt: issue.updated_at,
+        createdAt: issue.created_at,
+        replyAt: lastReply.get(issue.number) || "",
         comments: issue.comments,
         previous: previous?.[1],
       };
@@ -47,7 +65,9 @@
   }
 
   function showIssues() {
-    const visible = current ? issues.filter(issue => issue.status === current) : issues;
+    const key = { updated: "updatedAt", created: "createdAt", reply: "replyAt" }[order];
+    const visible = (current ? issues.filter(issue => issue.status === current) : issues.slice())
+      .sort((a, b) => (b[key] || "").localeCompare(a[key] || "") || b.number - a.number);
     const rows = visible.map(issue => {
       const row = document.createElement("li");
       const link = document.createElement("a");
@@ -65,7 +85,9 @@
       status.className = "badge";
       status.textContent = issue.status || issue.badge;
       activity.className = "activity";
-      activity.textContent = "更新 " + issue.updated + " · 返信 " + issue.comments + "件";
+      activity.textContent = order === "created" ? "作成 " + timeFormat.format(new Date(issue.createdAt)) + " · 返信 " + issue.comments + "件"
+        : order === "reply" ? (issue.replyAt ? "最新の返信 " + timeFormat.format(new Date(issue.replyAt)) : "返信なし") + " · 返信 " + issue.comments + "件"
+        : "更新 " + timeFormat.format(new Date(issue.updatedAt)) + " · 返信 " + issue.comments + "件";
 
       link.append(title, status, activity);
       row.append(link);
@@ -90,6 +112,19 @@
       filters.append(button);
     }
     filters.hidden = false;
+    for (const [value, label] of orders) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.setAttribute("aria-pressed", String(value === order));
+      button.addEventListener("click", () => {
+        order = value;
+        for (const item of sorts.children) item.setAttribute("aria-pressed", String(item === button));
+        showIssues();
+      });
+      sorts.append(button);
+    }
+    sorts.hidden = false;
   }
 
   function focusLinkedIssue() {
