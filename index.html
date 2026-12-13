@@ -112,6 +112,8 @@ footer { padding-block: .85rem 1.1rem; color: var(--mist); font-size: .8125rem; 
 .shelf-save { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: .35rem; }
 .shelf-save span { color: var(--mist); font-size: .8em; }
 .shelf-save:hover, .shelf-save:hover span { color: var(--lamp); }
+.backdrop { position: fixed; inset: 0; z-index: 9; background: #000a; }
+.backdrop[hidden] { display: none; }
 .choice.wide { width: min(24rem, calc(100vw - 16px)); }
 .choice .chapters { flex-basis: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(4.9rem, 1fr)); gap: .3rem; }
 .choice .chapters a { justify-content: center; padding: .2rem .25rem; white-space: nowrap; font-size: .85rem; }
@@ -185,10 +187,12 @@ footer { padding-block: .85rem 1.1rem; color: var(--mist); font-size: .8125rem; 
 </div>
 <p class="access">本文と資料は<a href="https://github.com/shogohydrangea-hub/days-manuscripts" target="_blank" rel="noopener">非公開のGitHubリポジトリ</a>にあります。閲覧とダウンロードには、権限のあるGitHubアカウントが必要です。</p>
 </main>
+<div class="backdrop" id="backdrop" hidden></div>
 <div class="choice" id="choice" role="menu" hidden></div>
 <script>
 (() => {
   const menu = document.getElementById("choice");
+  const backdrop = document.getElementById("backdrop");
   let from = null;
   function item(label, href, download) {
     const a = document.createElement("a");
@@ -200,7 +204,7 @@ footer { padding-block: .85rem 1.1rem; color: var(--mist); font-size: .8125rem; 
     a.addEventListener("click", () => setTimeout(hide, 0));
     return a;
   }
-  function hide() { menu.hidden = true; if (from) from.setAttribute("aria-expanded", "false"); from = null; }
+  function hide() { menu.hidden = true; backdrop.hidden = true; if (from) from.setAttribute("aria-expanded", "false"); from = null; }
   for (const a of document.querySelectorAll("a[data-download]")) {
     a.setAttribute("aria-haspopup", "menu");
     a.addEventListener("click", event => {
@@ -226,13 +230,14 @@ footer { padding-block: .85rem 1.1rem; color: var(--mist); font-size: .8125rem; 
       menu.replaceChildren(...items);
       const r = a.getBoundingClientRect();
       menu.hidden = false;
+      backdrop.hidden = false;
       const left = Math.min(r.left + scrollX, scrollX + document.documentElement.clientWidth - menu.offsetWidth - 8);
       menu.style.left = Math.max(8, left) + "px";
       menu.style.top = (r.bottom + scrollY + 4) + "px";
       menu.querySelector("a").focus();
     });
   }
-  document.addEventListener("click", event => { if (!menu.hidden && !menu.contains(event.target) && !(from && from.contains(event.target))) hide(); });
+  backdrop.addEventListener("click", hide);
   document.addEventListener("keydown", event => { if (event.key === "Escape" && !menu.hidden) { const a = from; hide(); a && a.focus(); } });
   addEventListener("resize", hide);
 })();
