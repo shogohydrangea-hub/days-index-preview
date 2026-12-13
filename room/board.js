@@ -53,6 +53,8 @@
         number: issue.number,
         title: issue.title,
         status: states.length === 1 ? states[0] : "",
+        debate: labels.includes("DAYS討論"),
+        stage: (labels.find(name => name.startsWith("討論：")) || "").slice(3),
         badge: states.length > 1 ? "状態が複数" : "状態未設定",
         updated: dateFormat.format(new Date(issue.updated_at)),
         updatedAt: issue.updated_at,
@@ -66,7 +68,7 @@
 
   function showIssues() {
     const key = { updated: "updatedAt", created: "createdAt", reply: "replyAt" }[order];
-    const visible = (current ? issues.filter(issue => issue.status === current) : issues.slice())
+    const visible = (current === "討論" ? issues.filter(issue => issue.debate) : current ? issues.filter(issue => issue.status === current) : issues.slice())
       .sort((a, b) => (b[key] || "").localeCompare(a[key] || "") || b.number - a.number);
     const rows = visible.map(issue => {
       const row = document.createElement("li");
@@ -83,7 +85,7 @@
       link.style.setProperty("--status", colors.get(issue.status) || "#a7b9bc");
       title.textContent = issue.title;
       status.className = "badge";
-      status.textContent = issue.status || issue.badge;
+      status.textContent = (issue.status || issue.badge) + (issue.debate ? " · 討論" + (issue.stage ? "：" + issue.stage : "") : "");
       activity.className = "activity";
       activity.textContent = order === "created" ? "作成 " + timeFormat.format(new Date(issue.createdAt)) + " · 返信 " + issue.comments + "件"
         : order === "reply" ? (issue.replyAt ? "最新の返信 " + timeFormat.format(new Date(issue.replyAt)) : "返信なし") + " · 返信 " + issue.comments + "件"
@@ -98,8 +100,8 @@
   }
 
   function showFilters() {
-    for (const status of ["", ...colors.keys()]) {
-      const count = status ? issues.filter(issue => issue.status === status).length : issues.length;
+    for (const status of ["", ...colors.keys(), "討論"]) {
+      const count = status === "討論" ? issues.filter(issue => issue.debate).length : status ? issues.filter(issue => issue.status === status).length : issues.length;
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = (status || "すべて") + " " + count;
