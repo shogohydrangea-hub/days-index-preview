@@ -18,7 +18,13 @@
     timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit",
   });
   let issues = [];
-  let current = "";
+  let current = "進行中";
+  const active = ["相談中", "決定待ち", "合意"];
+  function matches(issue, status) {
+    if (status === "進行中") return active.includes(issue.status);
+    if (status === "協議") return issue.debate;
+    return status ? issue.status === status : true;
+  }
   let order = "updated";
   const orders = [["updated", "更新順"], ["created", "作成順"], ["reply", "最新の返信順"]];
 
@@ -87,7 +93,7 @@
 
   function showIssues() {
     const key = { updated: "updatedAt", created: "createdAt", reply: "replyAt" }[order];
-    const visible = (current === "協議" ? issues.filter(issue => issue.debate) : current ? issues.filter(issue => issue.status === current) : issues.slice())
+    const visible = issues.filter(issue => matches(issue, current))
       .sort((a, b) => (b[key] || "").localeCompare(a[key] || "") || b.number - a.number);
     const rows = visible.map(issue => {
       const row = document.createElement("li");
@@ -120,8 +126,8 @@
   }
 
   function showFilters() {
-    for (const status of ["", ...colors.keys(), "協議"]) {
-      const count = status === "協議" ? issues.filter(issue => issue.debate).length : status ? issues.filter(issue => issue.status === status).length : issues.length;
+    for (const status of ["進行中", "", ...colors.keys(), "協議"]) {
+      const count = issues.filter(issue => matches(issue, status)).length;
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = (status || "すべて") + " " + count;
@@ -160,6 +166,7 @@
   notice.textContent = "議題を読み込んでいます。";
   load().then(items => {
     issues = items;
+    if (location.hash) current = "";  // リンクで議題を指されたときは、履歴の議題も出す
     showFilters();
     showIssues();
     focusLinkedIssue();
