@@ -6,14 +6,14 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<title>名もなき月</title>
+<title>DAYS｜第一部 名もなき月</title>
 <link rel="stylesheet" href="kaori.css">
 <script src="kaori.js" defer></script>
 </head>
 <body>
 <header class="bar">
   <div class="wrap bar-in">
-    <a class="brand" href="#">名もなき月</a>
+    <a class="brand" href="#"><span class="brand-mark">DAYS</span><span class="brand-sub">名もなき月</span></a>
     <nav class="tabs" id="tabs" hidden aria-label="切り替え">
       <a href="#read" data-tab="read">読む</a>
       <a href="#people" data-tab="people">人物</a>
@@ -28,7 +28,12 @@
 </header>
 <main class="wrap">
   <section id="gate" hidden>
-    <h1>名もなき月</h1>
+    <div class="hero">
+      <div class="moon" aria-hidden="true"></div>
+      <p class="hero-mark">DAYS</p>
+      <h1><span class="hero-part">第一部</span>名もなき月</h1>
+    </div>
+    <div class="card">
     <form id="setpin" hidden>
       <p class="note">はじめまして。このページを開くための、数字5桁の合言葉を決めてください。この端末にだけ覚えさせます。銀行などで使っている大事な暗証番号は使わないでください。</p>
       <label>合言葉（数字5桁）<input type="password" id="newpin" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="new-password" required></label>
@@ -42,6 +47,7 @@
     </form>
     <p class="note" id="noinvite" hidden>このページは招待されたかただけが読めます。届いたリンクから開いてください。</p>
     <p class="msg" id="msg" role="status"></p>
+    </div>
   </section>
   <p class="banner" id="banner" role="status" hidden></p>
   <section id="view" hidden></section>
