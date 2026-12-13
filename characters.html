@@ -35,7 +35,7 @@ h3 { font-size: clamp(1rem, 4vw, 1.25rem); }
 <script src="portraits/gallery.js" defer></script>
 </head>
 <body>
-<header><div class="wrap"><a href="./" target="_blank" rel="noopener">DAYS 資料目次へ戻る</a><h1>登場人物</h1></div></header>
+<header><div class="wrap"><a class="close-tab" href="./">閉じる</a><h1>登場人物</h1></div></header>
 <main class="wrap">
 <section aria-labelledby="part-one">
 <h2 id="part-one">第一部『名もなき月』</h2>
@@ -73,5 +73,12 @@ h3 { font-size: clamp(1rem, 4vw, 1.25rem); }
 </div>
 </div>
 </dialog>
+<script>
+for (const a of document.querySelectorAll("a.close-tab")) a.addEventListener("click", event => {
+  event.preventDefault();
+  window.close();
+  setTimeout(() => { location.href = a.href; }, 300);
+});
+</script>
 </body>
 </html>

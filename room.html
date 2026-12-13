@@ -66,7 +66,7 @@ footer { border-top: 1px solid var(--line); padding-block: .75rem 1rem; }
 </head>
 <body>
 <header><div class="wrap">
-<a href="./" target="_blank" rel="noopener">DAYS 資料目次へ戻る</a>
+<a class="close-tab" href="./">閉じる</a>
 <h1>相談部屋</h1>
 <p>しょうご・ライラ・リリィの相談</p>
 </div></header>
@@ -88,5 +88,12 @@ footer { border-top: 1px solid var(--line); padding-block: .75rem 1rem; }
 <a href="https://chatgpt.com/library?file_id=libfile_fb79dd7c383c8191927648046d7826ba&amp;account_id=personal" rel="noreferrer" target="_blank">掲示板に移る前の議事録（閲覧権限が必要）</a>
 </div></footer>
 <script src="room/board.js" defer></script>
+<script>
+for (const a of document.querySelectorAll("a.close-tab")) a.addEventListener("click", event => {
+  event.preventDefault();
+  window.close();
+  setTimeout(() => { location.href = a.href; }, 300);
+});
+</script>
 </body>
 </html>
