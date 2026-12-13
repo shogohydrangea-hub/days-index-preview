@@ -346,7 +346,7 @@
         el("header", {},
           el("span", { class: "who", text: who }),
           el("span", { class: "meta", text: jst(when) }),
-          quoteLink(body, url + "#new_comment_field")),
+          quoteLink(body, url + "#partial-timeline")),
         render(body || "", {}).box);
       const list = comments.map(c => post(signer(c.body), c.created_at, c.body, false));
       if (prefs.order === "new") list.reverse();
@@ -355,12 +355,12 @@
         el("div", { class: "docbar" }, el("span", { class: "title", text: "#" + n + " " + issue.title }), el("a", { class: "btn", href: "#meeting", text: "一覧へ" })),
         el("p", { class: "meta" }, badge(stateOf(issue)), " ", issue.labels.map(l => l.name).filter(x => !STATES.includes(x)).join("・")),
         el("div", { class: "actions" },
-          el("a", { class: "btn", href: url + "#new_comment_field", target: "_blank", rel: "noopener noreferrer", text: "GitHubで返信する" }),
+          el("a", { class: "btn", href: url + "#partial-timeline", target: "_blank", rel: "noopener noreferrer", text: "GitHubで返信する" }),
           toggle,
           el("button", { type: "button", class: "quiet", onclick: () => { cache.delete("issue:" + n); cache.delete("issues"); showIssue(n); }, text: "更新" })),
         post(signer(issue.body), issue.created_at, issue.body, true),
         ...list,
-        el("div", { class: "actions" }, el("a", { class: "btn", href: url + "#new_comment_field", target: "_blank", rel: "noopener noreferrer", text: "GitHubで返信する" })));
+        el("div", { class: "actions" }, el("a", { class: "btn", href: url + "#partial-timeline", target: "_blank", rel: "noopener noreferrer", text: "GitHubで返信する" })));
       scrollTo(0, 0);
     } catch (e) { fail(e, live); }
   }
