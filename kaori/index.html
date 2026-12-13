@@ -9,6 +9,7 @@
 <title>DAYS｜第一部 名もなき月</title>
 <link rel="stylesheet" href="kaori.css">
 <script src="kaori.js" defer></script>
+<script src="kaori-photo.js" defer></script>
 </head>
 <body>
 <header class="bar">
@@ -52,6 +53,10 @@
   <p class="banner" id="banner" role="status" hidden></p>
   <section id="view" hidden></section>
   <nav class="tocpanel" id="tocpanel" aria-label="目次" hidden></nav>
+  <div class="photo" id="photo" role="dialog" aria-modal="true" aria-label="画像を大きく表示" tabindex="-1" hidden>
+    <img id="photoimg" alt="">
+    <p class="photo-cap"><span id="photocap"></span>　タップで閉じる</p>
+  </div>
 </main>
 </body>
 </html>

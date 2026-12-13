@@ -111,7 +111,15 @@ form button[type="submit"]:hover { filter: brightness(1.06); }
   display: grid; grid-template-columns: 6.5rem 1fr; gap: .9rem; align-items: start; padding: .8rem;
   background: #ffffff0a; border: 1px solid #ffffff17; border-radius: 1rem;
 }
-.person img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: .7rem; background: var(--deep); }
+.person img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: 50% 6%; border-radius: .7rem; background: var(--deep); cursor: zoom-in; }
+.person .thumb { display: block; aspect-ratio: 3 / 4; overflow: hidden; border-radius: .7rem; background: var(--deep); }
+.person .thumb img { height: 100%; border-radius: 0; transform: scale(1.9); transform-origin: 50% 12%; }
+
+/* 画像を画面いっぱいで見る */
+.photo { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; align-content: center; gap: .6rem; padding: 1rem; background: #000e; cursor: zoom-out; }
+.photo img { max-width: 100%; max-height: calc(100vh - 4rem); max-height: calc(100dvh - 4rem); object-fit: contain; border-radius: .6rem; }
+.photo-cap { margin: 0; color: var(--mist); font-size: .9rem; }
+body.photo-open { overflow: hidden; }
 .person h2 { font-family: var(--heading); font-size: 1.15rem; margin: .1rem 0 .2rem; }
 .person .role { display: inline-block; color: var(--brass); font-size: .8rem; margin: 0 0 .5rem; padding: .05rem .55rem; border: 1px solid #c9b27a55; border-radius: 999px; }
 .person p { margin: 0; }
