@@ -1,6 +1,8 @@
 """本文の章の目次を index.html に書き込む（章の名前は公開ページに出さず、番号と行だけ）。
 使い方：python3 tools/update_chapters.py <days-manuscripts のフォルダ>
-本文の版が上がって行がずれたら、これを走らせて push する。"""
+ふだんは正本（days-manuscripts）の自動処理 chapters.yml が、本文が更新されるたびに走らせる。
+見出しの決まり：行頭が「序章」「一章」〜「四十章」（漢数字）「終章」のあとに全角空白。第二部（.md）は「## 」で始まる行。
+見つかった章だけボタンになる。"""
 import json
 import pathlib
 import re
@@ -9,9 +11,12 @@ import urllib.parse
 
 source = pathlib.Path(sys.argv[1])
 index = pathlib.Path(__file__).resolve().parent.parent / "index.html"
+NUMBERS = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"]
+NUMBERS += ["十" + n for n in NUMBERS[:9]] + ["二十"] + ["二十" + n for n in NUMBERS[:9]] + ["三十"] + ["三十" + n for n in NUMBERS[:9]] + ["四十"]
+CHAPTER = "^(序章|" + "|".join(n + "章" for n in sorted(NUMBERS, key=len, reverse=True)) + "|終章)　"
 files = {
-    "text/第一部_名もなき月.txt": r"^(序章|[一二三四五六七八九十]+章|終章)　",
-    "text/第二部_歩みの先に.md": r"^## (序章|[一二三四五六七八九十]+章|終章)　",
+    "text/第一部_名もなき月.txt": CHAPTER,
+    "text/第二部_歩みの先に.md": "^## " + CHAPTER[1:],
 }
 html = index.read_text()
 for path, heading in files.items():
