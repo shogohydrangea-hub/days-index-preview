@@ -122,6 +122,8 @@ footer { padding-block: .85rem 1.1rem; color: var(--mist); font-size: .8125rem; 
 .choice[hidden] { display: none; }
 .choice a { min-height: 2.5rem; display: inline-flex; align-items: center; padding: .2rem .9rem; border: 1px solid var(--line); border-radius: 3px; background: var(--deep); color: var(--moon); text-decoration: none; font-size: .9rem; }
 .choice a:hover { border-color: var(--brass); color: var(--lamp); }
+.shelf .more { margin-left: .5rem; vertical-align: middle; min-height: 1.9rem; padding: .1rem .55rem; border: 1px solid var(--line); border-radius: 3px; background: var(--deep); color: var(--mist); font: inherit; font-size: .78rem; cursor: pointer; }
+.shelf .more:hover, .shelf .more[aria-expanded="true"] { border-color: var(--brass); color: var(--lamp); }
 .shelf .meta { display: block; color: var(--mist); font-size: .75rem; line-height: 1.2; margin-top: -.1rem; }
 </style>
 </head>
@@ -218,37 +220,56 @@ footer { padding-block: .85rem 1.1rem; color: var(--mist); font-size: .8125rem; 
     return m ? READER[decodeURIComponent(m[1])] : undefined;
   }
   function hide() { menu.hidden = true; backdrop.hidden = true; if (from) from.setAttribute("aria-expanded", "false"); from = null; }
+  // 資料の名前を押すと読むページで開く。「章・ほか」で、章・GitHubで開く・ダウンロードを選べる
+  function openMenu(a, opener, key) {
+    if (from === opener) { hide(); return; }
+    hide();
+    from = opener;
+    opener.setAttribute("aria-expanded", "true");
+    const items = [];
+    if (!key) items.push(item("開く", a.getAttribute("href"), null));
+    else items.push(item("GitHubで開く", a.getAttribute("href"), null));
+    items.push(item("ダウンロード", a.dataset.download, a.dataset.downloadName || ""));
+    if (a.dataset.chapters) {
+      const grid = document.createElement("div");
+      grid.className = "chapters";
+      grid.append(...JSON.parse(a.dataset.chapters).map(([name, line]) => item(name, key ? "reader.html#doc=" + key + "&ch=" + encodeURIComponent(name) : a.getAttribute("href") + "?plain=1#L" + line, null)));
+      const label = document.createElement("span");
+      label.className = "label";
+      label.textContent = key ? "章を選んで読む" : "章を選んで開く";
+      items.push(label, grid);
+    }
+    menu.classList.toggle("wide", Boolean(a.dataset.chapters));
+    menu.replaceChildren(...items);
+    const r = opener.getBoundingClientRect();
+    menu.hidden = false;
+    backdrop.hidden = false;
+    const left = Math.min(r.left + scrollX, scrollX + document.documentElement.clientWidth - menu.offsetWidth - 8);
+    menu.style.left = Math.max(8, left) + "px";
+    menu.style.top = (r.bottom + scrollY + 4) + "px";
+    menu.querySelector("a").focus();
+  }
   for (const a of document.querySelectorAll("a[data-download]")) {
-    a.setAttribute("aria-haspopup", "menu");
-    a.addEventListener("click", event => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.button) return;
+    const key = readerKey(a.getAttribute("href"));
+    let opener = a;
+    if (key) {
+      a.addEventListener("click", event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.button) return;
+        event.preventDefault();
+        window.open("reader.html#doc=" + key, "_blank", "noopener");
+      });
+      opener = document.createElement("button");
+      opener.type = "button";
+      opener.className = "more";
+      opener.textContent = a.dataset.chapters ? "章・ほか" : "ほか";
+      opener.setAttribute("aria-label", a.textContent + "の" + (a.dataset.chapters ? "章・" : "") + "GitHub・ダウンロード");
+      a.after(opener);
+    }
+    opener.setAttribute("aria-haspopup", "menu");
+    opener.addEventListener("click", event => {
+      if (opener === a && (event.ctrlKey || event.metaKey || event.shiftKey || event.button)) return;
       event.preventDefault();
-      if (from === a) { hide(); return; }
-      hide();
-      from = a;
-      a.setAttribute("aria-expanded", "true");
-      const key = readerKey(a.getAttribute("href"));
-      const items = [];
-      if (key) items.push(item("読む", "reader.html#doc=" + key, null));
-      items.push(item("GitHubで開く", a.getAttribute("href"), null), item("ダウンロード", a.dataset.download, a.dataset.downloadName || ""));
-      if (a.dataset.chapters) {
-        const grid = document.createElement("div");
-        grid.className = "chapters";
-        grid.append(...JSON.parse(a.dataset.chapters).map(([name, line]) => item(name, key ? "reader.html#doc=" + key + "&ch=" + encodeURIComponent(name) : a.getAttribute("href") + "?plain=1#L" + line, null)));
-        const label = document.createElement("span");
-        label.className = "label";
-        label.textContent = "章を選んで読む";
-        items.push(label, grid);
-      }
-      menu.classList.toggle("wide", Boolean(a.dataset.chapters));
-      menu.replaceChildren(...items);
-      const r = a.getBoundingClientRect();
-      menu.hidden = false;
-      backdrop.hidden = false;
-      const left = Math.min(r.left + scrollX, scrollX + document.documentElement.clientWidth - menu.offsetWidth - 8);
-      menu.style.left = Math.max(8, left) + "px";
-      menu.style.top = (r.bottom + scrollY + 4) + "px";
-      menu.querySelector("a").focus();
+      openMenu(a, opener, key);
     });
   }
   backdrop.addEventListener("click", hide);

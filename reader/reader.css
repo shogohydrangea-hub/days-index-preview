@@ -12,6 +12,7 @@
   --fs: 1.06rem;
 }
 * { box-sizing: border-box; }
+html, body { overflow-x: hidden; }
 body { margin: 0; background: var(--night); color: var(--moon); font: 1rem/1.6 "Hiragino Sans", "Yu Gothic", system-ui, sans-serif; }
 a { color: var(--lamp); }
 button, .btn {
@@ -53,13 +54,13 @@ input[type=password], input[type=text] { font: inherit; padding: .5rem .6rem; bo
 .shelf a span { color: var(--mist); font-size: .85rem; }
 
 .docbar { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; margin: .2rem 0 1rem; }
-.docbar .title { font-family: var(--heading); font-size: 1.15rem; margin-right: auto; }
+.docbar .title { font-family: var(--heading); font-size: 1.15rem; margin-right: auto; overflow-wrap: anywhere; min-width: 0; }
 details.toc { margin-bottom: 1rem; }
 details.toc summary { cursor: pointer; color: var(--brass); }
 .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: .3rem; margin-top: .5rem; }
 .toc-grid a { text-align: center; padding: .4rem; background: var(--card); border-radius: .4rem; color: var(--moon); text-decoration: none; font-size: .9rem; }
 
-.text { font-size: var(--fs); line-height: 1.95; }
+.text { font-size: var(--fs); line-height: 1.95; overflow-wrap: anywhere; }
 .text.novel { font-family: var(--heading); font-weight: 500; }
 .text p { margin: 0; min-height: 1em; }
 .text p.gap { min-height: .9em; }
@@ -75,7 +76,7 @@ details.toc summary { cursor: pointer; color: var(--brass); }
 .text code { background: var(--deep); padding: 0 .25em; border-radius: .2em; }
 
 .issues { list-style: none; padding: 0; margin: 0; display: grid; gap: .45rem; }
-.issues a { display: grid; gap: .15rem; padding: .65rem .8rem; background: var(--card); border: 1px solid var(--line); border-radius: .5rem; color: var(--moon); text-decoration: none; }
+.issues a { overflow-wrap: anywhere; display: grid; gap: .15rem; padding: .65rem .8rem; background: var(--card); border: 1px solid var(--line); border-radius: .5rem; color: var(--moon); text-decoration: none; }
 .issues .meta { display: flex; gap: .6rem; flex-wrap: wrap; }
 .badge { font-size: .78rem; padding: 0 .45rem; border-radius: 1rem; border: 1px solid var(--brass); color: var(--brass); }
 .post { background: var(--deep); border: 1px solid var(--line); border-radius: .6rem; padding: .7rem .85rem; margin: .7rem 0; }
