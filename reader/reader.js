@@ -165,7 +165,7 @@
         flush();
         const level = Math.min(4, Math.max(2, m[1].length));
         const h = el("h" + level, { id: "h" + heads.length }, inline(m[2]));
-        if (m[1].length <= 2) heads.push([m[2].split("　")[0].slice(0, 12), h.id]);
+        if (m[1].length === 2) heads.push([m[2].split("　")[0].slice(0, 12), h.id]);
         box.append(h); return;
       }
       if (/^(━+|-{3,}|\*{3,})$/.test(t)) { flush(); if (!/^━+$/.test(t)) box.append(el("hr")); return; }
@@ -206,7 +206,23 @@
 
   // ---- 画面 ----
   const view = () => $("view");
+  // 読んでいる途中でも開ける目次（上の「目次」ボタン）
+  let tocHeads = [];
+  function setToc(heads) {
+    tocHeads = heads || [];
+    $("tocbtn").hidden = tocHeads.length < 2;
+    closeToc();
+  }
+  function closeToc() { $("tocpanel").hidden = true; $("tocbtn").setAttribute("aria-expanded", "false"); }
+  function toggleToc() {
+    if (!$("tocpanel").hidden) return closeToc();
+    const grid = el("div", { class: "toc-grid" });
+    for (const [name, id] of tocHeads) grid.append(el("a", { href: "#", text: name, onclick: e => { e.preventDefault(); closeToc(); const h = $(id); if (h) h.scrollIntoView(); } }));
+    $("tocpanel").replaceChildren(grid);
+    $("tocpanel").hidden = false; $("tocbtn").setAttribute("aria-expanded", "true");
+  }
   function setTab(name) {
+    if (name !== "doc") setToc([]);
     for (const a of document.querySelectorAll(".tabs a")) {
       if (a.dataset.tab === name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     }
@@ -237,6 +253,7 @@
     setTab("lib");
     const d = DOCS.find(d => d.key === key);
     if (!d) return showLibrary();
+    setToc([]);
     const live = ticket();
     busy();
     try {
@@ -255,6 +272,7 @@
       }
       kids.push(box);
       view().replaceChildren(...kids);
+      setToc(heads);
       const blocks = trackPosition(d.key, box);
       const target = chapter ? heads.find(([n]) => n === chapter) : null;
       if (target) $(target[1]).scrollIntoView();
@@ -372,7 +390,7 @@
   }
   function lock(message) {
     gen++; routeSeq++; ctrl.abort(); ctrl = new AbortController();
-    token = null; cache.clear(); current = null; clearTimeout(posTimer);
+    token = null; cache.clear(); current = null; clearTimeout(posTimer); setToc([]);
     $("token").value = ""; $("newpass").value = ""; $("pass").value = "";
     view().replaceChildren(); gate(message);
   }
@@ -419,6 +437,8 @@
   $("forget").addEventListener("click", () => { store(VAULT, null); lock("この端末から鍵を消しました。"); });
   $("lock").addEventListener("click", () => lock("ロックしました。"));
   function zoom(d) { prefs.fs = Math.min(1.6, Math.max(.85, Math.round((prefs.fs + d) * 100) / 100)); savePrefs(); document.documentElement.style.setProperty("--fs", prefs.fs + "rem"); }
+  $("tocbtn").addEventListener("click", toggleToc);
+  addEventListener("keydown", e => { if (e.key === "Escape") closeToc(); });
   $("smaller").addEventListener("click", () => zoom(-.06));
   $("larger").addEventListener("click", () => zoom(.06));
   document.documentElement.style.setProperty("--fs", prefs.fs + "rem");

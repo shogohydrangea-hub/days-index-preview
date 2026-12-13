@@ -19,6 +19,7 @@
       <a href="#meeting" data-tab="meeting">編集会議</a>
     </nav>
     <div class="tools" id="tools" hidden>
+      <button type="button" id="tocbtn" aria-expanded="false" hidden>目次</button>
       <button type="button" id="smaller" aria-label="文字を小さく">A−</button>
       <button type="button" id="larger" aria-label="文字を大きく">A＋</button>
       <button type="button" id="lock">ロック</button>
@@ -46,6 +47,7 @@
   </section>
 
   <section id="view" hidden></section>
+  <nav class="tocpanel" id="tocpanel" aria-label="目次" hidden></nav>
   <p class="toast" id="toast" role="status" aria-live="polite"></p>
 </main>
 </body>
