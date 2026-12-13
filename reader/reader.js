@@ -382,6 +382,7 @@
     $("gate").hidden = false; view().hidden = true; $("tools").hidden = true;
     const saved = !!load(VAULT);
     $("setup").hidden = saved; $("unlock").hidden = !saved;
+    $("keymgmt").hidden = !saved; $("keymgmt").open = false;
     $("gate-msg").textContent = message || "";
     (saved ? $("pass") : $("token")).focus();
   }

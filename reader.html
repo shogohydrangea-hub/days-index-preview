@@ -41,8 +41,12 @@
     <form id="unlock" hidden>
       <label>合言葉<input type="password" id="pass" autocomplete="off" required></label>
       <button type="submit">開く</button>
-      <button type="button" id="forget" class="quiet">この端末から鍵を消す</button>
     </form>
+    <details class="keymgmt" id="keymgmt" hidden>
+      <summary>鍵の管理</summary>
+      <p class="note">鍵を作り直したときや、この端末で読まなくなったときだけ使います。</p>
+      <button type="button" id="forget" class="quiet">この端末から鍵を消す</button>
+    </details>
     <p class="msg" id="gate-msg" role="status"></p>
   </section>
 

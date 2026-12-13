@@ -96,3 +96,5 @@ button:disabled { opacity: .6; cursor: wait; }
 .badge.st2 { color: #86b9d2; border-color: #86b9d2; }
 .badge.st3 { color: #93c58d; border-color: #93c58d; }
 .badge.st4 { color: #8d9499; border-color: #8d9499; }
+.keymgmt { margin-top: 2.5rem; color: var(--mist); font-size: .85rem; }
+.keymgmt summary { cursor: pointer; }
