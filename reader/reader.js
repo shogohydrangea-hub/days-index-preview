@@ -16,6 +16,7 @@
     { key: "s05a", shelf: "常設資料", name: "本文記録 第一部", path: "setting/05_本文記録_第一部.md" },
     { key: "s05b", shelf: "常設資料", name: "本文記録 第二部", path: "setting/05_本文記録_第二部.md" },
     { key: "quick", shelf: "常設資料", name: "早見表", path: "setting/DAYS_早見表.txt" },
+    { key: "w17", shelf: "検討中", name: "第二部 十七章 侯爵視点の試作", path: "work/第二部_十七章_侯爵視点試作.md", novel: true },
     { key: "rules", shelf: "編集会議", name: "編集会議の決まり", path: "編集会議.md" },
     { key: "readme", shelf: "編集会議", name: "README（入口）", path: "README.md" },
   ];
@@ -238,7 +239,7 @@
   function showLibrary() {
     setTab("lib"); current = null; routeSeq++;
     const v = view(); v.replaceChildren(el("h1", { text: "本文・資料" }));
-    for (const shelf of ["本文", "常設資料", "編集会議"]) {
+    for (const shelf of ["本文", "常設資料", "検討中", "編集会議"]) {
       v.append(el("h2", { class: "shelf-title", text: shelf }));
       const ul = el("ul", { class: "shelf" });
       for (const d of DOCS.filter(d => d.shelf === shelf)) {
