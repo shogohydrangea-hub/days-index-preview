@@ -4,7 +4,7 @@
   const list = document.getElementById("topics");
   const notice = document.getElementById("notice");
   const colors = new Map([
-    ["未決", "#e8916c"],
+    ["決定待ち", "#e8916c"],
     ["相談中", "#d9c27a"],
     ["合意", "#86b9d2"],
     ["実装済", "#93c58d"],
