@@ -283,6 +283,8 @@
 
   function stateOf(issue) { const names = issue.labels.map(l => l.name); return STATES.find(s => names.includes(s)) || (issue.state === "closed" ? "閉" : ""); }
   // 書き込みの最後の行だけを見る（引用の中の署名は数えない）。署名は本人の証明ではない。
+  // 状態ごとに色を分ける（GitHub のラベルと同じ色）
+  function badge(state) { const i = STATES.indexOf(state); return el("span", { class: "badge" + (i >= 0 ? " st" + i : ""), text: state || "—" }); }
   function signer(body) {
     const lines = (body || "").replace(/(^|\n)---\n_Generated[\s\S]*$/, "").split("\n").map(s => s.trim()).filter(Boolean);
     const m = /^—\s*(リリィ|ライラ|しょうご|Lily|Lyra)$/.exec(lines[lines.length - 1] || "");
@@ -302,7 +304,7 @@
       for (const i of issues) {
         ul.append(el("li", {}, el("a", { href: "#issue=" + i.number },
           el("span", {}, "#" + i.number + " " + i.title),
-          el("span", { class: "meta" }, el("span", { class: "badge", text: stateOf(i) || "—" }), el("span", { text: "更新 " + jst(i.updated_at) }), el("span", { text: "返信 " + i.comments })))));
+          el("span", { class: "meta" }, badge(stateOf(i)), el("span", { text: "更新 " + jst(i.updated_at) }), el("span", { text: "返信 " + i.comments })))));
       }
       view().replaceChildren(
         el("h1", { text: "編集会議" }),
@@ -351,7 +353,7 @@
       const toggle = el("button", { type: "button", onclick: () => { prefs.order = prefs.order === "new" ? "old" : "new"; savePrefs(); showIssue(n); }, text: prefs.order === "new" ? "新しい順（古い順にする）" : "古い順（新しい順にする）" });
       view().replaceChildren(
         el("div", { class: "docbar" }, el("span", { class: "title", text: "#" + n + " " + issue.title }), el("a", { class: "btn", href: "#meeting", text: "一覧へ" })),
-        el("p", { class: "meta" }, el("span", { class: "badge", text: stateOf(issue) || "—" }), " ", issue.labels.map(l => l.name).filter(x => !STATES.includes(x)).join("・")),
+        el("p", { class: "meta" }, badge(stateOf(issue)), " ", issue.labels.map(l => l.name).filter(x => !STATES.includes(x)).join("・")),
         el("div", { class: "actions" },
           el("a", { class: "btn", href: url + "#new_comment_field", target: "_blank", rel: "noopener noreferrer", text: "GitHubで返信する" }),
           toggle,

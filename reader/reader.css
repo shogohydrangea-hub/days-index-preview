@@ -91,3 +91,8 @@ details.toc summary { cursor: pointer; color: var(--brass); }
 button:disabled { opacity: .6; cursor: wait; }
 .tocpanel { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--barh, 6rem) - 4px); z-index: 6; width: min(100% - 1rem, 30rem); max-height: 60vh; overflow-y: auto; background: var(--card); border: 1px solid var(--brass); border-radius: .6rem; padding: .6rem; box-shadow: 0 8px 24px #000a; }
 .tocpanel .toc-grid { margin-top: 0; }
+.badge.st0 { color: #d9c27a; border-color: #d9c27a; }
+.badge.st1 { color: #0c1f29; background: #e8916c; border-color: #e8916c; font-weight: 700; }
+.badge.st2 { color: #86b9d2; border-color: #86b9d2; }
+.badge.st3 { color: #93c58d; border-color: #93c58d; }
+.badge.st4 { color: #8d9499; border-color: #8d9499; }
