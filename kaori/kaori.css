@@ -7,7 +7,8 @@
   --fs: 1.08rem;
 }
 * { box-sizing: border-box; }
-html, body { overflow-x: hidden; }
+/* Let the viewport scroll so the header can stick to its top edge. */
+html { overflow-x: clip; }
 body {
   margin: 0; min-height: 100vh; color: var(--moon);
   font: 1rem/1.6 "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
