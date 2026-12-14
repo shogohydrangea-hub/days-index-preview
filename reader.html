@@ -22,6 +22,7 @@
       <button type="button" id="tocbtn" aria-expanded="false" hidden>目次</button>
       <button type="button" id="smaller" aria-label="文字を小さく">A−</button>
       <button type="button" id="larger" aria-label="文字を大きく">A＋</button>
+      <button type="button" id="refresh" aria-label="最新の内容に更新">更新</button>
       <button type="button" id="lock">ロック</button>
     </div>
   </div>
@@ -39,7 +40,8 @@
       <button type="submit">開く</button>
     </form>
     <form id="unlock" hidden>
-      <label>合言葉<input type="password" id="pass" autocomplete="off" required></label>
+      <label>合言葉<input type="password" id="pass" autocomplete="off" required aria-describedby="auto-note"></label>
+      <p id="auto-note" class="note">入力が止まると自動で開きます。「開く」でも開けます。</p>
       <button type="submit">開く</button>
     </form>
     <details class="keymgmt" id="keymgmt" hidden>

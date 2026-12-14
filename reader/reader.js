@@ -27,7 +27,7 @@
   const VAULT = "days-reader-vault", PREFS = "days-reader-prefs";
 
   // ---- 状態（メモリだけ） ----
-  let token = null;
+  let token = null, unlocked = false;
   const cache = new Map(); // 本文・議題の中身。メモリにだけ置き、タブを閉じれば消える
   // ロックのたびに世代を進め、通信中の応答を捨てる。画面を切り替えるたびに routeSeq を進め、古い画面の応答で上書きしない。
   let gen = 0, routeSeq = 0, ctrl = new AbortController();
@@ -64,11 +64,16 @@
     const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
     return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
   }
-  async function seal(tok, pass) {
+  async function seal(tok, pass, g) {
     const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
     const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await deriveKey(pass, salt, ITERATIONS), new TextEncoder().encode(tok));
+    if (g !== gen) throw new Stale();
     if (!store(VAULT, { v: 2, it: ITERATIONS, salt: b64(salt), iv: b64(iv), ct: b64(ct) })) return false;
-    try { return (await unseal(pass)) === tok; } catch (e) { store(VAULT, null); return false; }
+    let ok = false;
+    try { ok = (await unseal(pass)) === tok; } catch (e) { /* 照合失敗 */ }
+    if (g !== gen) throw new Stale();
+    if (!ok) store(VAULT, null);
+    return ok;
   }
   async function unseal(pass) {
     const v = load(VAULT);
@@ -229,7 +234,7 @@
     }
   }
   function busy(text) { view().replaceChildren(el("p", { class: "note", text: text || "読み込み中…" })); }
-  function ticket() { const r = ++routeSeq, g = gen; return () => r === routeSeq && g === gen && token != null; }
+  function ticket() { const r = ++routeSeq, g = gen; return () => r === routeSeq && g === gen && unlocked && token != null; }
   function fail(e, live) {
     if (e instanceof Stale || e.name === "AbortError" || (live && !live())) return;
     if (e instanceof AuthError) { lock(e.message); return; }
@@ -312,7 +317,7 @@
         el("div", { class: "actions" },
           el("button", { type: "button", "aria-pressed": String(!all), onclick: () => { location.hash = "#meeting"; } , text: "進行中" }),
           el("button", { type: "button", "aria-pressed": String(!!all), onclick: () => { location.hash = "#meeting=all"; }, text: "すべて" }),
-          el("button", { type: "button", class: "quiet", onclick: () => { cache.delete("issues"); showMeeting(all); }, text: "更新" })),
+          el("button", { type: "button", class: "quiet", onclick: refresh, text: "更新" })),
         el("div", { class: "actions" },
           el("a", { class: "btn", href: NEW_TOPIC, target: "_blank", rel: "noopener noreferrer", text: "新しい議題（GitHub）" }),
           el("a", { class: "btn", href: NEW_DEBATE, target: "_blank", rel: "noopener noreferrer", text: "新しい協議（GitHub）" })),
@@ -358,7 +363,7 @@
         el("div", { class: "actions" },
           el("a", { class: "btn", href: url + "#partial-timeline", target: "_blank", rel: "noopener noreferrer", text: "GitHubで返信する" }),
           toggle,
-          el("button", { type: "button", class: "quiet", onclick: () => { cache.delete("issue:" + n); cache.delete("issues"); showIssue(n); }, text: "更新" })),
+          el("button", { type: "button", class: "quiet", onclick: refresh, text: "更新" })),
         post(signer(issue.body), issue.created_at, issue.body, true),
         ...list,
         el("div", { class: "actions" }, el("a", { class: "btn", href: url + "#partial-timeline", target: "_blank", rel: "noopener noreferrer", text: "GitHubで返信する" })));
@@ -366,16 +371,27 @@
     } catch (e) { fail(e, live); }
   }
 
-  function route() {
-    if (!token) return;
+  function route(restorePosition = false) {
+    if (!unlocked || !token) return;
+    if (current) current();
+    current = null; clearTimeout(posTimer);
     let p = {};
     try {
       p = Object.fromEntries(location.hash.slice(1).split("&").filter(Boolean).map(s => { const i = s.indexOf("="); return i < 0 ? [s, ""] : [s.slice(0, i), decodeURIComponent(s.slice(i + 1))]; }));
     } catch (e) { p = {}; }
-    if ("doc" in p) showDoc(p.doc, p.ch);
+    if ("doc" in p) showDoc(p.doc, restorePosition === true ? undefined : p.ch);
     else if ("issue" in p && /^[1-9]\d{0,5}$/.test(p.issue)) showIssue(Number(p.issue));
     else if ("meeting" in p) showMeeting(p.meeting === "all");
     else showLibrary();
+  }
+
+  // 解錠状態を保ったまま、古い通信とメモリ内キャッシュを破棄して現在の画面を読み直す。
+  function refresh() {
+    if (!unlocked || !token) return;
+    if (current) current();
+    current = null; clearTimeout(posTimer);
+    gen++; routeSeq++; ctrl.abort(); ctrl = new AbortController(); cache.clear();
+    route(true);
   }
 
   // ---- 鍵 ----
@@ -388,31 +404,35 @@
     (saved ? $("pass") : $("token")).focus();
   }
   function opened() {
+    unlocked = true; clearTimeout(autoTimer);
     $("gate").hidden = true; view().hidden = false; $("tools").hidden = false; syncBar();
     $("token").value = ""; $("newpass").value = ""; $("pass").value = "";
     route();
   }
   function lock(message) {
     gen++; routeSeq++; ctrl.abort(); ctrl = new AbortController();
-    token = null; cache.clear(); current = null; clearTimeout(posTimer); setToc([]);
+    unlocked = false; token = null; cache.clear(); current = null; clearTimeout(posTimer); setToc([]);
+    clearTimeout(autoTimer); passRevision++; composing = false;
     $("token").value = ""; $("newpass").value = ""; $("pass").value = "";
     view().replaceChildren(); gate(message);
   }
   // 本文と議題を実際に読めるかを確かめる（読み取り専用かどうかは、ここでは確かめられない。鍵を作る画面で確かめる）。
-  async function check(tok) {
+  async function check(tok, g) {
+    if (g !== gen) return false;
     token = tok;
     try {
       await gh("");
       await gh("/contents/" + enc("README.md"), true);
       await gh("/issues?per_page=1");
-      return true;
+      return g === gen;
     } catch (e) {
+      if (g !== gen) return false;
       token = null;
       $("gate-msg").textContent = e instanceof AuthError ? e.message : "本文か議題を読む権限がありません。鍵の権限（Contents と Issues の読み取り）を確かめてください。";
       return false;
     }
   }
-  let submitting = false;
+  let submitting = false, autoTimer = null, passRevision = 0, composing = false;
   async function once(form, job) {
     if (submitting) return;
     submitting = true;
@@ -422,24 +442,66 @@
 
   $("remember").addEventListener("change", e => { $("pass-row").hidden = !e.target.checked; });
   $("setup").addEventListener("submit", e => { e.preventDefault(); once($("setup"), async () => {
-    const tok = $("token").value.trim();
+    const g = gen, tok = $("token").value.trim();
     if (!tok) return;
     if ($("remember").checked && weakPass($("newpass").value)) { $("gate-msg").textContent = "合言葉は12文字以上にしてください（数字だけは不可）。"; return; }
     $("gate-msg").textContent = "確かめています…";
-    if (!(await check(tok))) return;
+    if (!(await check(tok, g)) || g !== gen) return;
     let note = "";
-    if ($("remember").checked) { $("gate-msg").textContent = "保存しています…"; if (!(await seal(tok, $("newpass").value))) note = "この端末には保存できませんでした。次も鍵を入れてください。"; }
+    if ($("remember").checked) {
+      $("gate-msg").textContent = "保存しています…";
+      try { if (!(await seal(tok, $("newpass").value, g))) note = "この端末には保存できませんでした。次も鍵を入れてください。"; }
+      catch (err) { if (g !== gen) return; note = "この端末には保存できませんでした。次も鍵を入れてください。"; }
+    }
+    if (g !== gen) return;
     opened();
     if (note) toast(note);
   }); });
-  $("unlock").addEventListener("submit", e => { e.preventDefault(); once($("unlock"), async () => {
-    $("gate-msg").textContent = "開いています…";
-    let tok;
-    try { tok = await unseal($("pass").value); } catch (err) { $("gate-msg").textContent = "合言葉が違います。"; $("pass").select(); return; }
-    if (await check(tok)) opened();
-  }); });
+  // 入力の確定はボタン・Enterに加え、入力が止まった時にも行う。
+  // 入力途中の照合は成功しても、入力が変わった後やロック後には開かない。
+  function canAutoUnlock() {
+    return !unlocked && !$("gate").hidden && !$("unlock").hidden && !composing && $("pass").value.length >= 12;
+  }
+  function scheduleUnlock() {
+    clearTimeout(autoTimer);
+    if (!canAutoUnlock() || submitting) return;
+    autoTimer = setTimeout(() => { if (canAutoUnlock()) attemptUnlock(true); }, 900);
+  }
+  function passChanged() {
+    passRevision++;
+    if (!unlocked && !$("unlock").hidden) $("gate-msg").textContent = "";
+    scheduleUnlock();
+  }
+  async function attemptUnlock(auto) {
+    clearTimeout(autoTimer);
+    if (submitting || unlocked || $("gate").hidden || $("unlock").hidden || composing || !$("pass").value) return;
+    const g = gen, revision = passRevision;
+    const valid = () => g === gen && revision === passRevision && !$("unlock").hidden && !composing;
+    await once($("unlock"), async () => {
+      $("gate-msg").textContent = "開いています…";
+      let tok;
+      try { tok = await unseal($("pass").value); } catch (err) {
+        if (valid()) {
+          $("gate-msg").textContent = auto ? "合言葉が違うか、入力の途中です。" : "合言葉が違います。";
+          if (!auto) $("pass").select();
+        }
+        return;
+      }
+      if (!valid()) return;
+      const ok = await check(tok, g);
+      if (!valid()) { if (g === gen) { token = null; $("gate-msg").textContent = ""; } return; }
+      if (ok) opened();
+    });
+    if (g === gen && !unlocked && revision !== passRevision) scheduleUnlock();
+  }
+  $("pass").addEventListener("input", passChanged);
+  $("pass").addEventListener("change", passChanged);
+  $("pass").addEventListener("compositionstart", () => { composing = true; passRevision++; clearTimeout(autoTimer); });
+  $("pass").addEventListener("compositionend", () => { composing = false; passChanged(); });
+  $("unlock").addEventListener("submit", e => { e.preventDefault(); attemptUnlock(false); });
   $("forget").addEventListener("click", () => { store(VAULT, null); lock("この端末から鍵を消しました。"); });
   $("lock").addEventListener("click", () => lock("ロックしました。"));
+  $("refresh").addEventListener("click", refresh);
   function zoom(d) { prefs.fs = Math.min(1.6, Math.max(.85, Math.round((prefs.fs + d) * 100) / 100)); savePrefs(); document.documentElement.style.setProperty("--fs", prefs.fs + "rem"); }
   $("tocbtn").addEventListener("click", toggleToc);
   addEventListener("keydown", e => { if (e.key === "Escape") closeToc(); });
@@ -451,9 +513,8 @@
   let hiddenAt = 0;
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { hiddenAt = Date.now(); return; }
-    if (!token || Date.now() - hiddenAt < 5000 || !/^#(meeting|issue)/.test(location.hash)) return;
-    for (const k of [...cache.keys()]) if (k === "issues" || k.startsWith("issue:")) cache.delete(k);
-    route();
+    if (!unlocked || !token || Date.now() - hiddenAt < 5000 || !/^#(meeting|issue)/.test(location.hash)) return;
+    refresh();
   });
   syncBar();
   gate();
