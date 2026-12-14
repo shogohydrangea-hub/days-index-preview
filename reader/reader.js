@@ -402,9 +402,10 @@
     $("keymgmt").hidden = !saved; $("keymgmt").open = false;
     $("gate-msg").textContent = message || "";
     (saved ? $("pass") : $("token")).focus();
+    if (saved) startPassWatch();
   }
   function opened() {
-    unlocked = true; clearTimeout(autoTimer);
+    unlocked = true; clearTimeout(autoTimer); stopPassWatch();
     $("gate").hidden = true; view().hidden = false; $("tools").hidden = false; syncBar();
     $("token").value = ""; $("newpass").value = ""; $("pass").value = "";
     route();
@@ -412,7 +413,7 @@
   function lock(message) {
     gen++; routeSeq++; ctrl.abort(); ctrl = new AbortController();
     unlocked = false; token = null; cache.clear(); current = null; clearTimeout(posTimer); setToc([]);
-    clearTimeout(autoTimer); passRevision++; composing = false;
+    clearTimeout(autoTimer); stopPassWatch(); passRevision++; composing = false;
     $("token").value = ""; $("newpass").value = ""; $("pass").value = "";
     view().replaceChildren(); gate(message);
   }
@@ -433,6 +434,7 @@
     }
   }
   let submitting = false, autoTimer = null, passRevision = 0, composing = false;
+  let passWatch = null, seenPass = "";
   async function once(form, job) {
     if (submitting) return;
     submitting = true;
@@ -460,14 +462,27 @@
   // 入力の確定はボタン・Enterに加え、入力が止まった時にも行う。
   // 入力途中の照合は成功しても、入力が変わった後やロック後には開かない。
   function canAutoUnlock() {
-    return !unlocked && !$("gate").hidden && !$("unlock").hidden && !composing && $("pass").value.length >= 12;
+    return !unlocked && !$("gate").hidden && !$("unlock").hidden && !composing && $("pass").value.length > 0;
   }
   function scheduleUnlock() {
     clearTimeout(autoTimer);
     if (!canAutoUnlock() || submitting) return;
     autoTimer = setTimeout(() => { if (canAutoUnlock()) attemptUnlock(true); }, 900);
   }
+  function stopPassWatch() {
+    clearInterval(passWatch); passWatch = null; seenPass = "";
+  }
+  // iOS等の自動入力が input/change を発火しない場合にも、値の変化だけを検出する。
+  // 解錠画面の間だけ監視し、同じ値を繰り返し照合しない。保存時の強度条件は変更しない。
+  function startPassWatch() {
+    stopPassWatch();
+    if ($("pass").value) passChanged();
+    passWatch = setInterval(() => {
+      if (!unlocked && !$("gate").hidden && !$("unlock").hidden && !composing && $("pass").value !== seenPass) passChanged();
+    }, 250);
+  }
   function passChanged() {
+    seenPass = $("pass").value;
     passRevision++;
     if (!unlocked && !$("unlock").hidden) $("gate-msg").textContent = "";
     scheduleUnlock();
@@ -475,12 +490,12 @@
   async function attemptUnlock(auto) {
     clearTimeout(autoTimer);
     if (submitting || unlocked || $("gate").hidden || $("unlock").hidden || composing || !$("pass").value) return;
-    const g = gen, revision = passRevision;
-    const valid = () => g === gen && revision === passRevision && !$("unlock").hidden && !composing;
+    const g = gen, revision = passRevision, entered = $("pass").value;
+    const valid = () => g === gen && revision === passRevision && !$("unlock").hidden && !composing && $("pass").value === entered;
     await once($("unlock"), async () => {
       $("gate-msg").textContent = "開いています…";
       let tok;
-      try { tok = await unseal($("pass").value); } catch (err) {
+      try { tok = await unseal(entered); } catch (err) {
         if (valid()) {
           $("gate-msg").textContent = auto ? "合言葉が違うか、入力の途中です。" : "合言葉が違います。";
           if (!auto) $("pass").select();
@@ -495,7 +510,7 @@
     if (g === gen && !unlocked && revision !== passRevision) scheduleUnlock();
   }
   $("pass").addEventListener("input", passChanged);
-  $("pass").addEventListener("change", passChanged);
+  $("pass").addEventListener("change", () => { if ($("pass").value !== seenPass) passChanged(); });
   $("pass").addEventListener("compositionstart", () => { composing = true; passRevision++; clearTimeout(autoTimer); });
   $("pass").addEventListener("compositionend", () => { composing = false; passChanged(); });
   $("unlock").addEventListener("submit", e => { e.preventDefault(); attemptUnlock(false); });
