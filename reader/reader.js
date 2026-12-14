@@ -16,7 +16,7 @@
     { key: "s05a", shelf: "常設資料", name: "本文記録 第一部", path: "setting/05_本文記録_第一部.md" },
     { key: "s05b", shelf: "常設資料", name: "本文記録 第二部", path: "setting/05_本文記録_第二部.md" },
     { key: "quick", shelf: "常設資料", name: "早見表", path: "setting/DAYS_早見表.txt" },
-    { key: "w17", shelf: "検討中", name: "第二部 十七章 侯爵視点の試作", path: "work/第二部_十七章_侯爵視点試作.md", novel: true },
+    { key: "w10", shelf: "検討中", name: "第二部 十章 アンジュ視点の試作", path: "work/第二部_十章_アンジュ視点試作.md", novel: true },
     { key: "rules", shelf: "編集会議", name: "編集会議の決まり", path: "編集会議.md" },
     { key: "readme", shelf: "編集会議", name: "README（入口）", path: "README.md" },
   ];
