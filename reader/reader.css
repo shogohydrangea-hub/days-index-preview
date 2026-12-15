@@ -99,3 +99,15 @@ button:disabled { opacity: .6; cursor: wait; }
 .badge.st4 { color: #8d9499; border-color: #8d9499; }
 .keymgmt { margin-top: 2.5rem; color: var(--mist); font-size: .85rem; }
 .keymgmt summary { cursor: pointer; }
+
+/* 試作：前に開いた版から変わった所 */
+.changes { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: 0 0 1rem; padding: .55rem .7rem; border: 1px solid var(--brass); border-radius: 10px; background: rgba(185,164,113,.10); color: var(--moon); font-size: .9rem; }
+.changes span { flex: 1 1 14rem; min-width: 0; }
+.text .chg, .text .add { background: rgba(232,145,108,.13); box-shadow: inset 3px 0 0 var(--lamp); padding-left: .55em; border-radius: 2px; }
+.text .add { background: rgba(185,164,113,.14); box-shadow: inset 3px 0 0 var(--brass); }
+.text details.was { margin: .2em 0 .5em .55em; color: var(--mist); font-size: .85em; }
+.text details.was summary { cursor: pointer; color: var(--lamp); font-size: .9em; }
+.text details.was p, .text .gone p { text-decoration: line-through; text-decoration-color: rgba(167,185,188,.6); }
+.text .gone { margin: .2em 0 .5em; padding-left: .55em; box-shadow: inset 3px 0 0 var(--line); color: var(--mist); font-size: .85em; }
+.text .gone .tag { display: inline-block; font-size: .8em; color: var(--lamp); margin-bottom: .1em; }
+@media (forced-colors: active) { .text .chg, .text .add { border-left: 3px solid CanvasText; } }
