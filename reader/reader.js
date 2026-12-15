@@ -374,6 +374,17 @@
     }
   }
 
+  const nextChange = el("button", {
+    id: "next-change", type: "button", "aria-label": "次の変更へ", text: "次の差分 ↓", hidden: true,
+  });
+  $("tools").prepend(nextChange);
+
+  function setChangeJump(onclick) {
+    nextChange.onclick = onclick;
+    nextChange.hidden = !onclick;
+    syncBar();
+  }
+
   function changeControls(d, box, live, { marks, seen, previous, version }) {
     const hunks = marks?.hunks || 0;
     if (!d.compare && !hunks) return null;
@@ -389,14 +400,14 @@
     }
     if (hunks) {
       let at = -1;
+      const spots = [...box.querySelectorAll(".change-start")];
       const next = () => {
-        const spots = [...box.querySelectorAll(".change-start")];
-        if (!spots.length) return;
+        if (!live() || !spots.length) return;
         at = (at + 1) % spots.length;
         const top = spots[at].getBoundingClientRect().top + scrollY - barHeight() - 12;
         scrollTo({ top, behavior: "smooth" });
       };
-      buttons.push(el("button", { type: "button", class: "btn", text: "次の変更へ", onclick: next }));
+      if (spots.length) setChangeJump(next);
       if (previous && seen) {
         const seenIt = () => { if (!live()) return; prefs.seen[d.key] = { base: seen.head, head: seen.head }; savePrefs(); route(true); };
         buttons.push(el("button", { type: "button", class: "btn", text: "確認した", onclick: seenIt }));
@@ -541,6 +552,7 @@
     if (!unlocked || !token) return;
     if (current) current();
     current = null; clearTimeout(posTimer);
+    setChangeJump(null);
     let p = {};
     try {
       p = Object.fromEntries(location.hash.slice(1).split("&").filter(Boolean).map(s => { const i = s.indexOf("="); return i < 0 ? [s, ""] : [s.slice(0, i), decodeURIComponent(s.slice(i + 1))]; }));
@@ -582,6 +594,7 @@
     clearTimeout(autoTimer); stopPassWatch(); passRevision++; composing = false;
     $("token").value = ""; $("newpass").value = ""; $("pass").value = "";
     view().replaceChildren(); gate(message);
+    setChangeJump(null);
   }
   // 本文と議題を実際に読めるかを確かめる（読み取り専用かどうかは、ここでは確かめられない。鍵を作る画面で確かめる）。
   async function check(tok, g) {
