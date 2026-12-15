@@ -16,7 +16,8 @@
     { key: "s05a", shelf: "常設資料", name: "本文記録 第一部", path: "setting/05_本文記録_第一部.md" },
     { key: "s05b", shelf: "常設資料", name: "本文記録 第二部", path: "setting/05_本文記録_第二部.md" },
     { key: "quick", shelf: "常設資料", name: "早見表", path: "setting/DAYS_早見表.txt" },
-    { key: "w1415", shelf: "検討中", name: "第二部 十四〜十五章の試作", path: "work/第二部_十四章〜十五章_試作.md", novel: true },
+    { key: "w1415", shelf: "検討中", name: "第二部 十四〜十五章の試作", path: "work/第二部_十四章〜十五章_試作.md", novel: true,
+      compare: { key: "part2", first: "十四章", last: "十五章" } },
     { key: "rules", shelf: "編集会議", name: "編集会議の決まり", path: "編集会議.md" },
     { key: "readme", shelf: "編集会議", name: "README（入口）", path: "README.md" },
   ];
@@ -322,8 +323,8 @@
     }
   }
 
-  // 前に開いた版（base）と今の版（head）。新しい版が出るまで、色はそのまま残す。「確認した」で消す。
-  async function changesFor(d) {
+  // 前に開いた試作版の識別子を保持する。
+  async function changesFor(d, previous) {
     let head;
     try { head = await latestSha(d); } catch (e) { if (e instanceof Stale || e instanceof AuthError) throw e; return { src: await getDoc(d) }; }
     let src;
@@ -332,12 +333,61 @@
     const valid = rec && SHA.test(rec.head || "") && SHA.test(rec.base || "");
     const base = valid ? (rec.head === head ? rec.base : rec.head) : head;
     const result = { src, seen: { base, head } };
-    if (base === head) return result;
-    let old;
-    try { old = await getDocAt(d, base); } catch (e) { if (e instanceof Stale || e instanceof AuthError) throw e; return result; }
-    const marks = diffLines(cleanLines(old), cleanLines(src));
-    if (!marks || !marks.hunks) return result;
-    const note = (box, live) => {
+    if (!previous || base === head) return result;
+    try {
+      const old = await getDocAt(d, base);
+      return { ...result, marks: diffLines(cleanLines(old), cleanLines(src)) };
+    } catch (e) {
+      if (e instanceof Stale || e instanceof AuthError) throw e;
+      return { ...result, marks: null };
+    }
+  }
+
+  function chapterRange(lines, first, last) {
+    const heading = line => /^##\s+(\S+)/.exec(line.trim())?.[1];
+    const start = lines.findIndex(line => heading(line) === first);
+    const endChapter = lines.findIndex(line => heading(line) === last);
+    if (start < 0 || endChapter < start) return null;
+    const end = lines.findIndex((line, i) => i > endChapter && heading(line));
+    return { start, end: end === -1 ? lines.length : end };
+  }
+
+  async function compareWithManuscript(d, src) {
+    const { key, first, last } = d.compare;
+    try {
+      const official = cleanLines(await getDoc(DOCS.find(doc => doc.key === key)));
+      const draft = cleanLines(src);
+      const original = chapterRange(official, first, last);
+      const trial = chapterRange(draft, first, last);
+      if (!original || !trial) return {};
+      const old = official.slice(original.start, original.end);
+      const revised = draft.slice(trial.start, trial.end);
+      while (old.length && !old.at(-1).trim()) old.pop();
+      while (revised.length && !revised.at(-1).trim()) revised.pop();
+      const preamble = draft.slice(0, trial.start);
+      const marks = diffLines(preamble.concat(old), preamble.concat(revised));
+      const version = official.slice(0, original.start).find(line => line.startsWith("版識別："))?.match(/R\d+\s*$/)?.[0].trim();
+      return { marks, version };
+    } catch (e) {
+      if (e instanceof Stale || e instanceof AuthError) throw e;
+      return {};
+    }
+  }
+
+  function changeControls(d, box, live, { marks, seen, previous, version }) {
+    const hunks = marks?.hunks || 0;
+    if (!d.compare && !hunks) return null;
+    const buttons = [];
+    let description;
+    if (previous) {
+      description = hunks ? "前に開いた試作版との差分（" + hunks + "か所）"
+        : marks === null || !seen ? "前に開いた試作版との差分を表示できませんでした。"
+        : "前に開いた試作版との差分はありません。";
+    } else {
+      const label = "現行本文" + (version ? " " + version : "") + "との差分";
+      description = marks ? label + "（" + hunks + "か所）" : label + "を表示できませんでした。";
+    }
+    if (hunks) {
       let at = -1;
       const next = () => {
         const spots = [...box.querySelectorAll(".change-start")];
@@ -346,16 +396,20 @@
         const top = spots[at].getBoundingClientRect().top + scrollY - barHeight() - 12;
         scrollTo({ top, behavior: "smooth" });
       };
-      const seenIt = () => { if (!live()) return; prefs.seen[d.key] = { base: head, head }; savePrefs(); route(true); };
-      return el("div", { class: "changes" },
-        el("span", { text: "前に開いた時から変わった所（" + marks.hunks + "か所）に色を付けています。" }),
-        el("button", { type: "button", class: "btn", text: "次の変更へ", onclick: next }),
-        el("button", { type: "button", class: "btn", text: "確認した", onclick: seenIt }));
-    };
-    return { ...result, marks, note };
+      buttons.push(el("button", { type: "button", class: "btn", text: "次の変更へ", onclick: next }));
+      if (previous && seen) {
+        const seenIt = () => { if (!live()) return; prefs.seen[d.key] = { base: seen.head, head: seen.head }; savePrefs(); route(true); };
+        buttons.push(el("button", { type: "button", class: "btn", text: "確認した", onclick: seenIt }));
+      }
+    }
+    if (d.compare) {
+      buttons.push(el("a", { class: "btn", href: "#doc=" + d.key + (previous ? "" : "&compare=previous"),
+        text: previous ? "現行本文と比較" : "前に開いた試作版と比較" }));
+    }
+    return el("div", { class: "changes" }, el("span", { text: description }), buttons);
   }
 
-  async function showDoc(key, chapter) {
+  async function showDoc(key, chapter, comparison) {
     setTab("lib");
     const d = DOCS.find(d => d.key === key);
     if (!d) return showLibrary();
@@ -363,11 +417,12 @@
     const live = ticket();
     busy();
     try {
-      let src, marks = null, note = null, seen = null;
+      const previous = !d.compare || comparison === "previous";
+      let src, marks, seen, version;
       if (tracksChanges(d)) {
-        const r = await changesFor(d);
+        ({ src, marks, seen } = await changesFor(d, previous));
         if (!live()) return;
-        ({ src, marks = null, note = null, seen = null } = r);
+        if (!previous) ({ marks, version } = await compareWithManuscript(d, src));
       } else src = await getDoc(d);
       if (!live()) return;
       const { box, heads } = render(src, { novel: d.novel, txt: d.path.endsWith(".txt"), marks });
@@ -381,7 +436,8 @@
         for (const [name, id] of heads) grid.append(el("a", { href: "#", text: name, onclick: e => { e.preventDefault(); $(id).scrollIntoView(); } }));
         kids.push(el("details", { class: "toc" }, el("summary", { text: "目次（" + heads.length + "）" }), grid));
       }
-      if (note) kids.push(note(box, live));
+      const controls = changeControls(d, box, live, { marks, seen, previous, version });
+      if (controls) kids.push(controls);
       kids.push(box);
       view().replaceChildren(...kids);
       if (seen) {
@@ -489,7 +545,7 @@
     try {
       p = Object.fromEntries(location.hash.slice(1).split("&").filter(Boolean).map(s => { const i = s.indexOf("="); return i < 0 ? [s, ""] : [s.slice(0, i), decodeURIComponent(s.slice(i + 1))]; }));
     } catch (e) { p = {}; }
-    if ("doc" in p) showDoc(p.doc, restorePosition === true ? undefined : p.ch);
+    if ("doc" in p) showDoc(p.doc, restorePosition === true ? undefined : p.ch, p.compare);
     else if ("issue" in p && /^[1-9]\d{0,5}$/.test(p.issue)) showIssue(Number(p.issue));
     else if ("meeting" in p) showMeeting(p.meeting === "all");
     else showLibrary();
