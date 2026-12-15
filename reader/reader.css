@@ -35,8 +35,9 @@ button.quiet { background: none; color: var(--mist); }
 .tabs { display: flex; gap: .2rem; }
 .tabs a { color: var(--mist); text-decoration: none; padding: .35rem .55rem; border-radius: .4rem; }
 .tabs a[aria-current="page"] { color: var(--moon); background: var(--card); }
-.tools { margin-left: auto; display: flex; gap: .3rem; }
+.tools { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .3rem; }
 .tools button { min-height: 2.2rem; padding: .2rem .55rem; }
+#next-change { white-space: nowrap; }
 
 main { padding-block: 1rem 4rem; }
 h1, h2, h3 { font-family: var(--heading); line-height: 1.35; }
