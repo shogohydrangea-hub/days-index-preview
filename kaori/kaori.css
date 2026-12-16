@@ -125,3 +125,14 @@ body.photo-open { overflow: hidden; }
 .person .role { display: inline-block; color: var(--brass); font-size: .8rem; margin: 0 0 .5rem; padding: .05rem .55rem; border: 1px solid #c9b27a55; border-radius: 999px; }
 .person p { margin: 0; }
 .banner { background: #e8916c1a; border: 1px solid #e8916c66; border-radius: .8rem; padding: .55rem .8rem; font-size: .9rem; }
+
+.chapter-nav {
+  position: fixed;
+  right: calc(.75rem + env(safe-area-inset-right, 0px));
+  bottom: calc(.75rem + env(safe-area-inset-bottom, 0px));
+  z-index: 5;
+  display: flex;
+  gap: .4rem;
+}
+.chapter-nav button { min-height: 44px; white-space: nowrap; box-shadow: 0 2px 10px #0006; }
+.chapter-nav button:disabled { opacity: .55; cursor: default; }
