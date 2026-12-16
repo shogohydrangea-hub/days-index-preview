@@ -453,6 +453,38 @@
     return el("div", { class: "changes" }, el("span", { text: description }), buttons);
   }
 
+  let updateChapterButtons = null;
+  function syncChapterButtons() { updateChapterButtons?.(); }
+  addEventListener("scroll", syncChapterButtons, { passive: true });
+  addEventListener("resize", syncChapterButtons);
+
+  function chapterNavigation(headings) {
+    if (headings.length < 2) return null;
+    const position = () => {
+      const edge = barHeight() + 12;
+      const scroller = document.scrollingElement;
+      if (scrollY > 0 && scrollY >= scroller.scrollHeight - scroller.clientHeight - 2) return headings.length - 1;
+      return headings.findLastIndex(heading => heading.getBoundingClientRect().top <= edge);
+    };
+    const jump = step => {
+      const chapter = headings[position() + step];
+      if (!chapter) return;
+      closeToc();
+      chapter.scrollIntoView({ block: "start" });
+      syncChapterButtons();
+    };
+    const prev = el("button", { type: "button", text: "← 前の章", onclick: () => jump(-1) });
+    const next = el("button", { type: "button", text: "次の章 →", onclick: () => jump(1) });
+    const nav = el("div", { class: "chapter-nav", role: "group", "aria-label": "章を移動" }, prev, next);
+    updateChapterButtons = () => {
+      if (!nav.isConnected) { updateChapterButtons = null; return; }
+      const i = position();
+      prev.disabled = i <= 0;
+      next.disabled = i === headings.length - 1;
+    };
+    return nav;
+  }
+
   async function showDoc(key, chapter, comparison) {
     setTab("lib");
     const d = DOCS.find(d => d.key === key);
@@ -483,6 +515,10 @@
       const controls = changeControls(d, box, live, { marks, seen, previous, version });
       if (controls) kids.push(controls);
       kids.push(box);
+      if (d.shelf === "本文") {
+        const navigation = chapterNavigation(heads.map(([, id]) => box.querySelector("#" + id)));
+        if (navigation) readerActions.prepend(navigation);
+      }
       view().replaceChildren(...kids);
       if (seen) {
         prefs.seen[d.key] = seen;
@@ -494,6 +530,7 @@
       if (target) $(target[1]).scrollIntoView();
       else if (prefs.pos[d.key] && blocks[prefs.pos[d.key]]) blocks[prefs.pos[d.key]].scrollIntoView();
       else scrollTo(0, 0);
+      syncChapterButtons();
     } catch (e) { fail(e, live); }
   }
 
@@ -587,6 +624,8 @@
     setChangeJump(null);
     setGitHubPost(null);
     setLatestReply(null);
+    readerActions.querySelector(".chapter-nav")?.remove();
+    syncChapterButtons();
     let p = {};
     try {
       p = Object.fromEntries(location.hash.slice(1).split("&").filter(Boolean).map(s => { const i = s.indexOf("="); return i < 0 ? [s, ""] : [s.slice(0, i), decodeURIComponent(s.slice(i + 1))]; }));
