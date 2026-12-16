@@ -377,12 +377,24 @@
   const nextChange = el("button", {
     id: "next-change", type: "button", "aria-label": "次の変更へ", text: "次の差分 ↓", hidden: true,
   });
-  $("tools").prepend(nextChange);
+  const githubPost = el("a", { class: "btn", target: "_blank", rel: "noopener noreferrer", hidden: true });
+  const readerActions = el("div", { class: "reader-actions", role: "group", "aria-label": "読むページの操作" },
+    nextChange, githubPost, $("refresh"));
+  document.body.append(readerActions);
+
+  function setGitHubPost(href, label) {
+    githubPost.hidden = !href;
+    if (!href) {
+      githubPost.removeAttribute("href");
+      return;
+    }
+    githubPost.href = href;
+    githubPost.textContent = label;
+  }
 
   function setChangeJump(onclick) {
     nextChange.onclick = onclick;
     nextChange.hidden = !onclick;
-    syncBar();
   }
 
   function changeControls(d, box, live, { marks, seen, previous, version }) {
@@ -493,12 +505,11 @@
         el("h1", { text: "編集会議" }),
         el("div", { class: "actions" },
           el("button", { type: "button", "aria-pressed": String(!all), onclick: () => { location.hash = "#meeting"; } , text: "進行中" }),
-          el("button", { type: "button", "aria-pressed": String(!!all), onclick: () => { location.hash = "#meeting=all"; }, text: "すべて" }),
-          el("button", { type: "button", class: "quiet", onclick: refresh, text: "更新" })),
+          el("button", { type: "button", "aria-pressed": String(!!all), onclick: () => { location.hash = "#meeting=all"; }, text: "すべて" })),
         el("div", { class: "actions" },
-          el("a", { class: "btn", href: NEW_TOPIC, target: "_blank", rel: "noopener noreferrer", text: "新しい議題（GitHub）" }),
           el("a", { class: "btn", href: NEW_DEBATE, target: "_blank", rel: "noopener noreferrer", text: "新しい協議（GitHub）" })),
         issues.length ? ul : el("p", { class: "note", text: "該当する議題はありません。" }));
+      setGitHubPost(NEW_TOPIC, "GitHubで投稿");
     } catch (e) { fail(e, live); }
   }
 
@@ -537,13 +548,10 @@
       view().replaceChildren(
         el("div", { class: "docbar" }, el("span", { class: "title", text: "#" + n + " " + issue.title }), el("a", { class: "btn", href: "#meeting", text: "一覧へ" })),
         el("p", { class: "meta" }, badge(stateOf(issue)), " ", issue.labels.map(l => l.name).filter(x => !STATES.includes(x)).join("・")),
-        el("div", { class: "actions" },
-          el("a", { class: "btn", href: url + "#partial-timeline", target: "_blank", rel: "noopener noreferrer", text: "GitHubで返信する" }),
-          toggle,
-          el("button", { type: "button", class: "quiet", onclick: refresh, text: "更新" })),
+        el("div", { class: "actions" }, toggle),
         post(signer(issue.body), issue.created_at, issue.body, true),
-        ...list,
-        el("div", { class: "actions" }, el("a", { class: "btn", href: url + "#partial-timeline", target: "_blank", rel: "noopener noreferrer", text: "GitHubで返信する" })));
+        ...list);
+      setGitHubPost(url + "#partial-timeline", "GitHubで返信");
       scrollTo(0, 0);
     } catch (e) { fail(e, live); }
   }
@@ -553,6 +561,7 @@
     if (current) current();
     current = null; clearTimeout(posTimer);
     setChangeJump(null);
+    setGitHubPost(null);
     let p = {};
     try {
       p = Object.fromEntries(location.hash.slice(1).split("&").filter(Boolean).map(s => { const i = s.indexOf("="); return i < 0 ? [s, ""] : [s.slice(0, i), decodeURIComponent(s.slice(i + 1))]; }));
@@ -595,6 +604,7 @@
     $("token").value = ""; $("newpass").value = ""; $("pass").value = "";
     view().replaceChildren(); gate(message);
     setChangeJump(null);
+    setGitHubPost(null);
   }
   // 本文と議題を実際に読めるかを確かめる（読み取り専用かどうかは、ここでは確かめられない。鍵を作る画面で確かめる）。
   async function check(tok, g) {
@@ -694,7 +704,7 @@
   $("pass").addEventListener("compositionend", () => { composing = false; passChanged(); });
   $("unlock").addEventListener("submit", e => { e.preventDefault(); attemptUnlock(false); });
   $("forget").addEventListener("click", () => { store(VAULT, null); lock("この端末から鍵を消しました。"); });
-  $("lock").addEventListener("click", () => lock("ロックしました。"));
+  $("lock")?.remove();
   $("refresh").addEventListener("click", refresh);
   function zoom(d) { prefs.fs = Math.min(1.6, Math.max(.85, Math.round((prefs.fs + d) * 100) / 100)); savePrefs(); document.documentElement.style.setProperty("--fs", prefs.fs + "rem"); }
   $("tocbtn").addEventListener("click", toggleToc);
