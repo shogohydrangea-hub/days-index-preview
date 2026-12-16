@@ -18,6 +18,8 @@
     { key: "quick", shelf: "常設資料", name: "早見表", path: "setting/DAYS_早見表.txt" },
     { key: "wTouki", shelf: "検討中", name: "第二部 燈月の流れの試作", path: "work/第二部_燈月の流れ_試作.md", novel: true,
       compare: { key: "part2" } },
+    { key: "w1920", shelf: "検討中", name: "第二部 十九〜二十章の試作", path: "work/第二部_十九〜二十章_試作.md", novel: true,
+      compare: { key: "part2" } },
     { key: "rules", shelf: "編集会議", name: "編集会議の決まり", path: "編集会議.md" },
     { key: "readme", shelf: "編集会議", name: "README（入口）", path: "README.md" },
   ];
