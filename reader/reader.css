@@ -131,3 +131,7 @@ button:disabled { opacity: .6; cursor: wait; }
 .text .gone { margin: .2em 0 .5em; padding-left: .55em; box-shadow: inset 3px 0 0 var(--line); color: var(--mist); font-size: .85em; }
 .text .gone .tag { display: inline-block; font-size: .8em; color: var(--lamp); margin-bottom: .1em; }
 @media (forced-colors: active) { .text .chg, .text .add { border-left: 3px solid CanvasText; } }
+
+.reader-actions .chapter-nav { display: flex; gap: .4rem; }
+.reader-actions .chapter-nav button { min-height: 44px; white-space: nowrap; }
+.reader-actions .chapter-nav button:disabled { cursor: default; }
