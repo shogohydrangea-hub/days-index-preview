@@ -18,6 +18,7 @@
     { key: "quick", shelf: "常設資料", name: "早見表", path: "setting/DAYS_早見表.txt" },
     { key: "w1415", shelf: "検討中", name: "第二部 十二〜十五章・十七章の試作", path: "work/第二部_十四章〜十五章_試作.md", novel: true,
       compare: { key: "part2" } },
+    { key: "wReview", shelf: "検討中", name: "第二部 統合・資料照合", path: "work/第二部_統合・資料照合.md" },
     { key: "rules", shelf: "編集会議", name: "編集会議の決まり", path: "編集会議.md" },
     { key: "readme", shelf: "編集会議", name: "README（入口）", path: "README.md" },
   ];
