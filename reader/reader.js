@@ -17,7 +17,7 @@
     { key: "s05b", shelf: "常設資料", name: "本文記録 第二部", path: "setting/05_本文記録_第二部.md" },
     { key: "quick", shelf: "常設資料", name: "早見表", path: "setting/DAYS_早見表.txt" },
     { key: "w1415", shelf: "検討中", name: "第二部 十三〜十五章・十七章の試作", path: "work/第二部_十四章〜十五章_試作.md", novel: true,
-      compare: { key: "part2", first: "十三章", last: "十五章" } },
+      compare: { key: "part2" } },
     { key: "rules", shelf: "編集会議", name: "編集会議の決まり", path: "編集会議.md" },
     { key: "readme", shelf: "編集会議", name: "README（入口）", path: "README.md" },
   ];
@@ -343,30 +343,31 @@
     }
   }
 
-  function chapterRange(lines, first, last) {
-    const heading = line => /^##\s+(\S+)/.exec(line.trim())?.[1];
-    const start = lines.findIndex(line => heading(line) === first);
-    const endChapter = lines.findIndex(line => heading(line) === last);
-    if (start < 0 || endChapter < start) return null;
-    const end = lines.findIndex((line, i) => i > endChapter && heading(line));
-    return { start, end: end === -1 ? lines.length : end };
+  function manuscriptChapters(lines) {
+    const chapters = new Map();
+    let current;
+    for (const line of lines) {
+      const heading = /^##\s+(\S+)/.exec(line)?.[1];
+      if (heading) {
+        current = [];
+        chapters.set(heading, current);
+      }
+      if (current) current.push(line);
+    }
+    return chapters;
   }
 
   async function compareWithManuscript(d, src) {
-    const { key, first, last } = d.compare;
     try {
-      const official = cleanLines(await getDoc(DOCS.find(doc => doc.key === key)));
+      const official = cleanLines(await getDoc(DOCS.find(doc => doc.key === d.compare.key)));
       const draft = cleanLines(src);
-      const original = chapterRange(official, first, last);
-      const trial = chapterRange(draft, first, last);
-      if (!original || !trial) return {};
-      const old = official.slice(original.start, original.end);
-      const revised = draft.slice(trial.start, trial.end);
-      while (old.length && !old.at(-1).trim()) old.pop();
-      while (revised.length && !revised.at(-1).trim()) revised.pop();
-      const preamble = draft.slice(0, trial.start);
-      const marks = diffLines(preamble.concat(old), preamble.concat(revised));
-      const version = official.slice(0, original.start).find(line => line.startsWith("版識別："))?.match(/R\d+\s*$/)?.[0].trim();
+      const wanted = manuscriptChapters(draft);
+      const available = manuscriptChapters(official);
+      if (!wanted.size || [...wanted.keys()].some(ch => !available.has(ch))) return {};
+      const firstChapter = draft.findIndex(line => /^##\s+\S/.test(line));
+      const old = draft.slice(0, firstChapter).concat(...[...wanted.keys()].map(ch => available.get(ch)));
+      const marks = diffLines(old, draft);
+      const version = official.find(line => line.startsWith("版識別："))?.match(/R\d+\s*$/)?.[0].trim();
       return { marks, version };
     } catch (e) {
       if (e instanceof Stale || e instanceof AuthError) throw e;
@@ -374,12 +375,15 @@
     }
   }
 
+  const previousChange = el("button", {
+    type: "button", "aria-label": "前の変更へ", text: "前の差分 ↑", hidden: true,
+  });
   const nextChange = el("button", {
     id: "next-change", type: "button", "aria-label": "次の変更へ", text: "次の差分 ↓", hidden: true,
   });
   const githubPost = el("a", { class: "btn", target: "_blank", rel: "noopener noreferrer", hidden: true });
   const readerActions = el("div", { class: "reader-actions", role: "group", "aria-label": "読むページの操作" },
-    nextChange, githubPost, $("refresh"));
+    previousChange, nextChange, githubPost, $("refresh"));
   document.body.append(readerActions);
 
   function setGitHubPost(href, label) {
@@ -392,9 +396,15 @@
     githubPost.textContent = label;
   }
 
-  function setChangeJump(onclick) {
-    nextChange.onclick = onclick;
-    nextChange.hidden = !onclick;
+  function setChangeJump(jump) {
+    previousChange.onclick = jump ? () => jump(-1) : null;
+    nextChange.onclick = jump ? () => jump(1) : null;
+    previousChange.hidden = nextChange.hidden = !jump;
+  }
+
+  function adjacentChange(positions, current, direction) {
+    if (direction > 0) return positions.find(top => top > current + 3) ?? positions[0];
+    return positions.findLast(top => top < current - 3) ?? positions.at(-1);
   }
 
   function changeControls(d, box, live, { marks, seen, previous, version }) {
@@ -411,15 +421,16 @@
       description = marks ? label + "（" + hunks + "か所）" : label + "を表示できませんでした。";
     }
     if (hunks) {
-      let at = -1;
       const spots = [...box.querySelectorAll(".change-start")];
-      const next = () => {
-        if (!live() || !spots.length) return;
-        at = (at + 1) % spots.length;
-        const top = spots[at].getBoundingClientRect().top + scrollY - barHeight() - 12;
-        scrollTo({ top, behavior: "smooth" });
-      };
-      if (spots.length) setChangeJump(next);
+      if (spots.length) setChangeJump(direction => {
+        if (!live()) return;
+        const current = scrollY;
+        const offset = barHeight() + 12;
+        const max = document.scrollingElement.scrollHeight - document.scrollingElement.clientHeight;
+        const positions = spots.map(spot => Math.min(max, Math.max(0, spot.getBoundingClientRect().top + current - offset)));
+        const top = adjacentChange(positions, current, direction);
+        scrollTo({ top, behavior: "auto" });
+      });
       if (previous && seen) {
         const seenIt = () => { if (!live()) return; prefs.seen[d.key] = { base: seen.head, head: seen.head }; savePrefs(); route(true); };
         buttons.push(el("button", { type: "button", class: "btn", text: "確認した", onclick: seenIt }));
