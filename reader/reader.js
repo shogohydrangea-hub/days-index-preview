@@ -381,10 +381,21 @@
   const nextChange = el("button", {
     id: "next-change", type: "button", "aria-label": "次の変更へ", text: "次の差分 ↓", hidden: true,
   });
+  const latestReply = el("button", {
+    type: "button", "aria-label": "最新の返信へ", text: "最新レス", hidden: true,
+  });
   const githubPost = el("a", { class: "btn", target: "_blank", rel: "noopener noreferrer", hidden: true });
   const readerActions = el("div", { class: "reader-actions", role: "group", "aria-label": "読むページの操作" },
-    previousChange, nextChange, githubPost, $("refresh"));
+    previousChange, nextChange, latestReply, githubPost, $("refresh"));
   document.body.append(readerActions);
+
+  function setLatestReply(target) {
+    latestReply.hidden = !target;
+    latestReply.onclick = target ? () => {
+      const top = target.getBoundingClientRect().top + scrollY - barHeight() - 12;
+      scrollTo({ top, behavior: "auto" });
+    } : null;
+  }
 
   function setGitHubPost(href, label) {
     githubPost.hidden = !href;
@@ -541,6 +552,7 @@
 
   async function showIssue(n) {
     setTab("meeting"); current = null;
+    setLatestReply(null);
     const live = ticket();
     busy();
     try {
@@ -554,6 +566,7 @@
           quoteLink(body, url + "#partial-timeline")),
         render(body || "", {}).box);
       const list = comments.map(c => post(signer(c.body), c.created_at, c.body, false));
+      const latest = list.at(-1);
       if (prefs.order === "new") list.reverse();
       const toggle = el("button", { type: "button", onclick: () => { prefs.order = prefs.order === "new" ? "old" : "new"; savePrefs(); showIssue(n); }, text: prefs.order === "new" ? "新しい順（古い順にする）" : "古い順（新しい順にする）" });
       view().replaceChildren(
@@ -563,6 +576,7 @@
         post(signer(issue.body), issue.created_at, issue.body, true),
         ...list);
       setGitHubPost(url + "#partial-timeline", "GitHubで返信");
+      setLatestReply(latest);
       scrollTo(0, 0);
     } catch (e) { fail(e, live); }
   }
@@ -573,6 +587,7 @@
     current = null; clearTimeout(posTimer);
     setChangeJump(null);
     setGitHubPost(null);
+    setLatestReply(null);
     let p = {};
     try {
       p = Object.fromEntries(location.hash.slice(1).split("&").filter(Boolean).map(s => { const i = s.indexOf("="); return i < 0 ? [s, ""] : [s.slice(0, i), decodeURIComponent(s.slice(i + 1))]; }));
@@ -616,6 +631,7 @@
     view().replaceChildren(); gate(message);
     setChangeJump(null);
     setGitHubPost(null);
+    setLatestReply(null);
   }
   // 本文と議題を実際に読めるかを確かめる（読み取り専用かどうかは、ここでは確かめられない。鍵を作る画面で確かめる）。
   async function check(tok, g) {
