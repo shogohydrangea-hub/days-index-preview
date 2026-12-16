@@ -93,11 +93,45 @@
     $("tocpanel").replaceChildren(grid);
     $("tocpanel").hidden = false; $("tocbtn").setAttribute("aria-expanded", "true");
   }
+  let updateChapterButtons = null;
+  function syncChapterButtons() { updateChapterButtons?.(); }
+  addEventListener("scroll", syncChapterButtons, { passive: true });
+  addEventListener("resize", syncChapterButtons);
+
+  function chapterNavigation(headings) {
+    if (headings.length < 2) return null;
+    const position = () => {
+      const edge = barHeight() + 12;
+      const scroller = document.scrollingElement;
+      if (scrollY > 0 && scrollY >= scroller.scrollHeight - scroller.clientHeight - 2) return headings.length - 1;
+      return headings.findLastIndex(heading => heading.getBoundingClientRect().top <= edge);
+    };
+    const jump = step => {
+      const chapter = headings[position() + step];
+      if (!chapter) return;
+      closeToc();
+      chapter.scrollIntoView({ block: "start" });
+      syncChapterButtons();
+    };
+    const prev = el("button", { type: "button", text: "← 前の章", onclick: () => jump(-1) });
+    const next = el("button", { type: "button", text: "次の章 →", onclick: () => jump(1) });
+    const nav = el("div", { class: "chapter-nav", role: "group", "aria-label": "章を移動" }, prev, next);
+    updateChapterButtons = () => {
+      if (!nav.isConnected) { updateChapterButtons = null; return; }
+      const i = position();
+      prev.disabled = i <= 0;
+      next.disabled = i === headings.length - 1;
+    };
+    return nav;
+  }
+
   function showRead() {
     setTab("read"); closeToc(); $("tocbtn").hidden = false;
     const box = renderText(book.text);
-    $("view").replaceChildren(box);
+    const navigation = chapterNavigation(heads.map(([, id]) => box.querySelector("#" + id)));
+    $("view").replaceChildren(box, ...(navigation ? [navigation] : []));
     if (prefs.pos && blocks[prefs.pos]) blocks[prefs.pos].scrollIntoView(); else scrollTo(0, 0);
+    syncChapterButtons();
   }
   function showPeople() {
     setTab("people"); closeToc(); $("tocbtn").hidden = true; blocks = [];
