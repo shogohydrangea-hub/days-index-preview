@@ -1,6 +1,6 @@
 // DAYS 読むページ。本文・資料・編集会議を、しょうごの読み取り専用の鍵で GitHub から取得して表示する。
 // 安全のための決まり（#16）：外部のプログラムを読み込まない／取得した中身は textContent だけで描画する／
-// 鍵と本文は URL・ログ・永続保存に残さない（保存するのは、合言葉で暗号化した鍵・読み位置・文字の大きさ・並び順・試作を前に開いた版の識別子だけ）。
+// 鍵と本文は URL・ログ・永続保存に残さない（保存するのは、合言葉で暗号化した鍵・読み位置・文字の大きさ・並び順・議題の折りたたみ状態と投稿ID／読み位置・試作を前に開いた版の識別子だけ）。
 "use strict";
 (() => {
   const OWNER = "shogohydrangea-hub", REPO = "days-manuscripts";
@@ -50,6 +50,9 @@
   function load(key) { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { return null; } }
   const prefs = Object.assign({ fs: 1.06, order: "old", pos: {}, seen: {} }, load(PREFS) || {});
   if (!prefs.seen || typeof prefs.seen !== "object") prefs.seen = {};
+  for (const key of ["foldedPosts", "issuePos"]) {
+    if (!prefs[key] || typeof prefs[key] !== "object" || Array.isArray(prefs[key])) prefs[key] = {};
+  }
   function savePrefs() { store(PREFS, prefs); }
   const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
   const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -382,9 +385,12 @@
   const latestReply = el("button", {
     type: "button", "aria-label": "最新の返信へ", text: "最新レス", hidden: true,
   });
+  const prevReply = el("button", { type: "button", "aria-label": "前の投稿へ", text: "前レス ↑" });
+  const nextReply = el("button", { type: "button", "aria-label": "次の投稿へ", text: "次レス ↓" });
+  const replyNav = el("nav", { class: "reply-nav", "aria-label": "投稿間を移動", hidden: true }, prevReply, nextReply);
   const githubPost = el("a", { class: "btn", target: "_blank", rel: "noopener noreferrer", hidden: true });
   const readerActions = el("div", { class: "reader-actions", role: "group", "aria-label": "読むページの操作" },
-    previousChange, nextChange, latestReply, githubPost, $("refresh"));
+    previousChange, nextChange, latestReply, githubPost, $("refresh"), replyNav);
   document.body.append(readerActions);
 
   function setLatestReply(target) {
@@ -585,34 +591,128 @@
     } });
   }
 
+  // 保存するのは投稿IDと表示位置だけ。議題の本文は保存しない。
+  const replyEdge = () => barHeight() + 12;
+  function issuePosts(n) {
+    return [...view().querySelectorAll(".post[data-thread='" + n + "']")];
+  }
+  function anchorIssue(n, posts) {
+    if (!posts.length) return;
+    const edge = replyEdge();
+    const post = posts.findLast(p => p.getBoundingClientRect().top <= edge) || posts[0];
+    prefs.issuePos[n] = { id: post.id, offset: edge - post.getBoundingClientRect().top };
+    savePrefs();
+  }
+  function restoreIssue(n, posts) {
+    const saved = prefs.issuePos[n];
+    const post = saved && posts.find(p => p.id === saved.id);
+    if (!post) { scrollTo(0, 0); return; }
+    const offset = Number.isFinite(saved.offset) ? Math.min(saved.offset, Math.max(0, post.offsetHeight - 10)) : 0;
+    scrollTo({ top: Math.max(0, post.getBoundingClientRect().top + scrollY + offset - replyEdge()), behavior: "auto" });
+  }
+  let updateReplyButtons = null;
+  function setReplyNavigation(posts = []) {
+    updateReplyButtons = null;
+    replyNav.hidden = posts.length < 2;
+    prevReply.onclick = nextReply.onclick = null;
+    if (posts.length < 2) return;
+    const position = () => {
+      const root = document.scrollingElement;
+      if (scrollY > 0 && root.scrollHeight - root.clientHeight - scrollY <= 2) return posts.length - 1;
+      return posts.findLastIndex(p => p.getBoundingClientRect().top <= replyEdge() + 3);
+    };
+    updateReplyButtons = () => {
+      if (!posts[0].isConnected) return;
+      const index = position();
+      prevReply.disabled = index <= 0;
+      nextReply.disabled = index >= posts.length - 1;
+    };
+    const jump = step => {
+      const post = posts[position() + step];
+      if (!post) return;
+      scrollTo({ top: Math.max(0, post.getBoundingClientRect().top + scrollY - replyEdge()), behavior: "auto" });
+      updateReplyButtons?.();
+    };
+    prevReply.onclick = () => jump(-1);
+    nextReply.onclick = () => jump(1);
+    updateReplyButtons();
+  }
+  addEventListener("scroll", () => updateReplyButtons?.(), { passive: true });
+  addEventListener("resize", () => updateReplyButtons?.());
+  addEventListener("pagehide", () => current?.());
+
   async function showIssue(n) {
-    setTab("meeting"); current = null;
+    setTab("meeting"); 
+    const previous = issuePosts(n);
+    if (previous.length) anchorIssue(n, previous);
+    current = null;
     setLatestReply(null);
+    setReplyNavigation();
     const live = ticket();
-    busy();
+    // 同じ議題の更新中は現在の投稿を残し、画面を先頭に戻さない。
+    if (!previous.length) busy();
     try {
       const { issue, comments } = await getThread(n);
       if (!live()) return;
+      if (previous.length) anchorIssue(n, previous);
       const url = WEB + "/issues/" + n;
-      const post = (who, when, body, first) => el("article", { class: "post" + (first ? " first" : "") },
-        el("header", {},
-          el("span", { class: "who", text: who }),
-          el("span", { class: "meta", text: jst(when) }),
-          quoteLink(body, url + "#partial-timeline")),
-        render(body || "", {}).box);
-      const list = comments.map(c => post(signer(c.body), c.created_at, c.body, false));
-      const latest = list.at(-1);
-      if (prefs.order === "new") list.reverse();
-      const toggle = el("button", { type: "button", onclick: () => { prefs.order = prefs.order === "new" ? "old" : "new"; savePrefs(); showIssue(n); }, text: prefs.order === "new" ? "新しい順（古い順にする）" : "古い順（新しい順にする）" });
+      const post = (who, when, body, first, id) => {
+        const key = "issue-" + n + "-" + id;
+        const content = render(body || "", {}).box;
+        content.id = key + "-text";
+        const fold = el("button", { type: "button", class: "fold-post", "aria-controls": content.id });
+        const article = el("article", { id: key, "data-thread": n, class: "post" + (first ? " first" : "") },
+          el("header", {},
+            el("span", { class: "who", text: who }),
+            el("span", { class: "meta", text: jst(when) }),
+            quoteLink(body, url + "#partial-timeline"), fold), content);
+        const setFold = (closed, save = true) => {
+          content.hidden = closed;
+          article.classList.toggle("is-collapsed", closed);
+          fold.textContent = closed ? "開く ▸" : "畳む ▾";
+          fold.setAttribute("aria-expanded", String(!closed));
+          if (save) {
+            if (closed) prefs.foldedPosts[key] = true; else delete prefs.foldedPosts[key];
+            savePrefs();
+          }
+        };
+        setFold(prefs.foldedPosts[key] === true, false);
+        fold.addEventListener("click", () => {
+          const closing = !content.hidden;
+          setFold(closing);
+          if (closing && article.getBoundingClientRect().top < replyEdge()) {
+            scrollTo({ top: Math.max(0, article.getBoundingClientRect().top + scrollY - replyEdge()), behavior: "auto" });
+          }
+          current?.();
+          updateReplyButtons?.();
+        });
+        return { article, setFold };
+      };
+      const entries = comments.map(c => post(signer(c.body), c.created_at, c.body, false, "comment-" + c.id));
+      const latest = entries.at(-1)?.article;
+      if (prefs.order === "new") entries.reverse();
+      entries.unshift(post(signer(issue.body), issue.created_at, issue.body, true, "body"));
+      const posts = entries.map(e => e.article);
+      const toggle = el("button", { type: "button", onclick: () => { current?.(); prefs.order = prefs.order === "new" ? "old" : "new"; savePrefs(); showIssue(n); }, text: prefs.order === "new" ? "新しい順（古い順にする）" : "古い順（新しい順にする）" });
+      const foldAll = closed => {
+        anchorIssue(n, posts);
+        entries.forEach(e => e.setFold(closed));
+        restoreIssue(n, posts);
+        current?.();
+        updateReplyButtons?.();
+      };
+      const collapse = el("button", { type: "button", text: "すべて畳む", onclick: () => foldAll(true) });
+      const expand = el("button", { type: "button", text: "すべて開く", onclick: () => foldAll(false) });
       view().replaceChildren(
         el("div", { class: "docbar" }, el("span", { class: "title", text: "#" + n + " " + issue.title }), el("a", { class: "btn", href: "#meeting", text: "一覧へ" })),
         el("p", { class: "meta" }, badge(stateOf(issue)), " ", issue.labels.map(l => l.name).filter(x => !STATES.includes(x)).join("・")),
-        el("div", { class: "actions" }, toggle),
-        post(signer(issue.body), issue.created_at, issue.body, true),
-        ...list);
+        el("div", { class: "actions" }, toggle, collapse, expand),
+        ...posts);
       setGitHubPost(url + "#partial-timeline", "GitHubで返信");
       setLatestReply(latest);
-      scrollTo(0, 0);
+      restoreIssue(n, posts);
+      current = () => anchorIssue(n, posts);
+      setReplyNavigation(posts);
     } catch (e) { fail(e, live); }
   }
 
@@ -623,6 +723,7 @@
     setChangeJump(null);
     setGitHubPost(null);
     setLatestReply(null);
+    setReplyNavigation();
     readerActions.querySelector(".chapter-nav")?.remove();
     syncChapterButtons();
     let p = {};
@@ -669,6 +770,7 @@
     setChangeJump(null);
     setGitHubPost(null);
     setLatestReply(null);
+    setReplyNavigation();
   }
   // 本文と議題を実際に読めるかを確かめる（読み取り専用かどうかは、ここでは確かめられない。鍵を作る画面で確かめる）。
   async function check(tok, g) {
@@ -780,7 +882,7 @@
   // GitHub で書き込んで戻ってきたら、議題を取り直す
   let hiddenAt = 0;
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (document.hidden) { current?.(); hiddenAt = Date.now(); return; }
     if (!unlocked || !token || Date.now() - hiddenAt < 5000 || !/^#(meeting|issue)/.test(location.hash)) return;
     refresh();
   });
