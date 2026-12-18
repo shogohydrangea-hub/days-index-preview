@@ -746,7 +746,25 @@
   }
 
   // ---- 鍵 ----
+  // 解錠前の行き先。題名は公開TOPから渡された表示用文字列だけを使う（APIへの参照は既存のID）。
+  function showGateDestination() {
+    const heading = $("gate-title");
+    if (!heading) return;
+    const p = new URLSearchParams(location.hash.slice(1));
+    let name = "本文・資料";
+    if (p.has("doc")) {
+      const d = DOCS.find(d => d.key === p.get("doc"));
+      name = d ? d.name : "本文・資料";
+      const ch = p.get("ch");
+      if (d && d.novel && ch && /^(序章|[一二三四五六七八九十]+章)$/.test(ch)) name += " ／ " + ch;
+    } else if (/^[1-9]\d{0,5}$/.test(p.get("issue") || "")) {
+      const title = (p.get("title") || "").replace(/[\r\n]/g, " ").trim().slice(0, 180);
+      name = "編集会議 #" + p.get("issue") + (title ? " " + title : "");
+    } else if (p.has("meeting")) name = p.get("meeting") === "all" ? "編集会議（履歴・全議題）" : "編集会議";
+    heading.textContent = name;
+  }
   function gate(message) {
+    showGateDestination();
     $("gate").hidden = false; view().hidden = true; $("tools").hidden = true;
     const saved = !!load(VAULT);
     $("setup").hidden = saved; $("unlock").hidden = !saved;
@@ -878,7 +896,7 @@
   $("smaller").addEventListener("click", () => zoom(-.06));
   $("larger").addEventListener("click", () => zoom(.06));
   document.documentElement.style.setProperty("--fs", prefs.fs + "rem");
-  addEventListener("hashchange", route);
+  addEventListener("hashchange", () => { if (!unlocked) showGateDestination(); route(); });
   // GitHub で書き込んで戻ってきたら、議題を取り直す
   let hiddenAt = 0;
   document.addEventListener("visibilitychange", () => {
