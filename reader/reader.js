@@ -661,13 +661,17 @@
         const content = render(body || "", {}).box;
         content.id = key + "-text";
         const fold = el("button", { type: "button", class: "fold-post", "aria-controls": content.id });
+        const endFold = el("button", { type: "button", class: "fold-end", "aria-controls": content.id, "aria-label": "この投稿を畳む", title: "畳む", text: "∧" });
+        const end = el("div", { class: "post-end" }, endFold);
         const article = el("article", { id: key, "data-thread": n, class: "post" + (first ? " first" : "") },
           el("header", {},
             el("span", { class: "who", text: who }),
             el("span", { class: "meta", text: jst(when) }),
-            quoteLink(body, url + "#partial-timeline"), fold), content);
+            quoteLink(body, url + "#partial-timeline"), fold), content, end);
         const setFold = (closed, save = true) => {
           content.hidden = closed;
+          end.hidden = closed;
+          endFold.setAttribute("aria-expanded", String(!closed));
           article.classList.toggle("is-collapsed", closed);
           fold.textContent = closed ? "開く ▸" : "畳む ▾";
           fold.setAttribute("aria-expanded", String(!closed));
@@ -677,15 +681,18 @@
           }
         };
         setFold(prefs.foldedPosts[key] === true, false);
-        fold.addEventListener("click", () => {
+        const toggleFold = (fromEnd = false) => {
           const closing = !content.hidden;
           setFold(closing);
+          if (fromEnd && closing) fold.focus({ preventScroll: true });
           if (closing && article.getBoundingClientRect().top < replyEdge()) {
             scrollTo({ top: Math.max(0, article.getBoundingClientRect().top + scrollY - replyEdge()), behavior: "auto" });
           }
           current?.();
           updateReplyButtons?.();
-        });
+        };
+        fold.addEventListener("click", () => toggleFold());
+        endFold.addEventListener("click", () => toggleFold(true));
         return { article, setFold };
       };
       const entries = comments.map(c => post(signer(c.body), c.created_at, c.body, false, "comment-" + c.id));
