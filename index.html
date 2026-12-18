@@ -80,6 +80,11 @@ a:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
 .entrance strong { font: 800 1.17rem/1.4 var(--heading); }
 .entrance span { color: var(--mist); font-size: .875rem; line-height: 1.35; }
 .shelves { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.work-stack { display: grid; gap: inherit; min-width: 0; align-content: start; }
+.meeting-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .5rem; }
+.meeting-heading a { color: var(--mist); font: 400 .75rem/1.35 system-ui, sans-serif; }
+#meeting-items a { overflow-wrap: anywhere; display: inline; line-height: 1.5; }
+#meeting-items li { padding-block: .55rem; }
 .shelves section { padding: .65rem .75rem; }
 .shelves h2 {
   color: #dcc99d;
@@ -92,8 +97,7 @@ a:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
 .shelf a { display: inline-flex; align-items: center; min-height: 2rem; color: var(--moon); font-size: .94rem; text-decoration-color: var(--brass); text-underline-offset: .18em; }
 .shelf a:hover { color: var(--lamp); }
 .access { margin: .75rem 0 0; color: var(--mist); font-size: .875rem; }
-@media (min-width: 37.51rem) { .entrances { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 37.5rem) { .entrance:last-child { grid-column: 1 / -1; padding-block: .45rem; } }
+
 footer { padding-block: .85rem 1.1rem; color: var(--mist); font-size: .8125rem; }
 @media (min-width: 48rem) {
   .hero { min-height: 13.25rem; }
@@ -154,13 +158,10 @@ footer { padding-block: .85rem 1.1rem; color: var(--mist); font-size: .8125rem; 
 </header>
 <main class="wrap">
 <nav class="entrances" aria-label="公開ページ">
+<a class="entrance" href="characters.html" target="_blank" rel="noopener"><strong>登場人物</strong></a>
 <a class="entrance" id="map" href="globe.html" target="_blank" rel="noopener" data-download="globe.html" data-download-name="DAYS 地球儀 R58.html">
 <strong>地球儀</strong><span>R58 · 12/13 14:18 · 約22 MB</span>
 </a>
-<a class="entrance" id="room" href="reader.html#meeting" target="_blank" rel="noopener">
-<strong>編集会議</strong><span>しょうご・リリィ・ライラ</span>
-</a>
-<a class="entrance" href="characters.html" target="_blank" rel="noopener"><strong>登場人物</strong></a>
 </nav>
 <div class="shelves">
 <section id="text">
@@ -182,6 +183,13 @@ footer { padding-block: .85rem 1.1rem; color: var(--mist); font-size: .8125rem; 
 <li><a href="https://github.com/shogohydrangea-hub/days-manuscripts/blob/main/setting/DAYS_%E6%97%A9%E8%A6%8B%E8%A1%A8.txt" target="_blank" rel="noopener" data-download="https://github.com/shogohydrangea-hub/days-manuscripts/releases/latest/download/quick-reference.txt">早見表</a><small class="meta">R57 · 12/13 09:52</small></li>
 </ul>
 </section>
+<div class="work-stack">
+<section id="meeting">
+<h2 class="meeting-heading"><span>編集会議</span><a href="reader.html#meeting=all" target="_blank" rel="noopener">履歴・全議題</a></h2>
+<ul class="shelf" id="meeting-items">
+<li><a href="reader.html#issue=23&amp;title=%E7%AC%AC%E4%B8%89%E9%83%A8%E3%81%AE%E6%A7%8B%E6%83%B3%EF%BC%88%E5%85%A5%E3%82%8C%E3%82%8B%E5%87%BA%E6%9D%A5%E4%BA%8B%E3%83%BB%E8%AA%AD%E8%80%85%E3%81%AE%E5%8F%8D%E5%BF%9C%E3%83%BB%E7%B5%84%E3%81%BF%E7%AB%8B%E3%81%A6%E3%83%BB%E3%82%B4%E3%83%BC%E3%83%AB%E3%83%BB%E3%82%A8%E3%83%B3%E3%82%BF%E3%83%A1%E3%83%BB%E6%88%90%E9%95%B7%EF%BC%89" target="_blank" rel="noopener">#23 第三部の構想（入れる出来事・読者の反応・組み立て・ゴール・エンタメ・成長）</a></li>
+</ul>
+</section>
 <section id="work">
 <h2><a class="shelf-save" href="https://github.com/shogohydrangea-hub/days-manuscripts/releases/latest/download/work.zip" download aria-label="検討中の資料をまとめて保存（zip）">検討中の資料<span aria-hidden="true">⤓</span></a></h2>
 <ul class="shelf">
@@ -189,7 +197,8 @@ footer { padding-block: .85rem 1.1rem; color: var(--mist); font-size: .8125rem; 
 </ul>
 </section>
 </div>
-<p class="access">本文と資料は<a href="https://github.com/shogohydrangea-hub/days-manuscripts" target="_blank" rel="noopener">非公開のGitHubリポジトリ</a>にあります。閲覧とダウンロードには、権限のあるGitHubアカウントが必要です。</p>
+</div>
+<p class="access">本文・資料・議題の中身は<a href="https://github.com/shogohydrangea-hub/days-manuscripts" target="_blank" rel="noopener">非公開のGitHubリポジトリ</a>にあります。閲覧とダウンロードには、権限のあるGitHubアカウントが必要です。</p>
 </main>
 <div class="backdrop" id="backdrop" hidden></div>
 <div class="choice" id="choice" role="menu" hidden></div>
