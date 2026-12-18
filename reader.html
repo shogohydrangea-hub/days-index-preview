@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex">
 <title>DAYS 読む</title>
 <link rel="stylesheet" href="reader/reader.css?v=9c3cb1dcb67f">
-<script src="reader/reader.js?v=41b23c286ead" defer></script>
+<script src="reader/reader.js?v=20261219-gate-title" defer></script>
 </head>
 <body>
 <header class="bar">
@@ -29,7 +29,9 @@
 
 <main class="wrap" id="main">
   <section id="gate" hidden>
-    <h1>鍵を入れて開く</h1>
+    <h1 id="gate-title">本文・資料</h1>
+    <p class="note">鍵を入れて開く</p>
+    <p><a href="index.html">← TOPに戻る</a></p>
     <p class="note">本文と議題は非公開です。GitHub で作った読み取り専用の鍵（fine-grained token）で読みます。このページには中身は入っていません。</p>
     <form id="setup" autocomplete="on">
       <input type="text" name="username" autocomplete="username" value="days-reader" class="sr" tabindex="-1" aria-hidden="true">
