@@ -147,6 +147,13 @@ button:disabled { opacity: .6; cursor: wait; }
 .reply-nav button { min-height: 44px; justify-content: center; font-size: .85rem; padding-inline: .55rem; box-shadow: 0 2px 10px #0006; }
 .reply-nav button:disabled { cursor: default; }
 
+/* 前後レスの追従ナビが出る議題だけ、末尾を3段の操作より上まで送れるようにする。
+   各段の44pxのタップ領域（文字拡大時は行高・パディングも考慮）、
+   段間2×.4rem、画面下.75rem、その上12pxとセーフエリアを確保。 */
+body:has(#tools:not([hidden])):has(.reply-nav:not([hidden])) main {
+  padding-bottom: calc(3 * max(44px, 2.2rem + 2px) + 1.55rem + 12px + env(safe-area-inset-bottom, 0px));
+}
+
 /* 投稿を読み終えた位置でも畳める。小さな記号でもタップ領域は確保する。 */
 .post-end { display: flex; justify-content: flex-end; margin-top: .2rem; }
 .post .fold-end { width: 44px; min-height: 44px; padding: 0; justify-content: center; font-size: 1rem; line-height: 1; color: var(--mist); background: transparent; border: 0; }
