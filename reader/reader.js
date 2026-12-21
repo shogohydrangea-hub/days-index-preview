@@ -409,11 +409,12 @@
   }
 
   const previousChange = el("button", {
-    type: "button", "aria-label": "前の変更へ", text: "前の差分 ↑", hidden: true,
+    type: "button", "aria-label": "前の変更へ", text: "差分↑", disabled: true,
   });
   const nextChange = el("button", {
-    id: "next-change", type: "button", "aria-label": "次の変更へ", text: "次の差分 ↓", hidden: true,
+    id: "next-change", type: "button", "aria-label": "次の変更へ", text: "差分↓", disabled: true,
   });
+  const diffNav = el("div", { class: "diff-nav", role: "group", "aria-label": "試作の差分操作", hidden: true }, previousChange, nextChange);
   const latestReply = el("button", {
     type: "button", "aria-label": "最新の返信へ", text: "最新レス", hidden: true,
   });
@@ -422,7 +423,7 @@
   const replyNav = el("nav", { class: "reply-nav", "aria-label": "投稿間を移動", hidden: true }, prevReply, nextReply);
   const githubPost = el("a", { class: "btn", target: "_blank", rel: "noopener noreferrer", hidden: true });
   const readerActions = el("div", { class: "reader-actions", role: "group", "aria-label": "読むページの操作" },
-    previousChange, nextChange, latestReply, githubPost, $("refresh"), replyNav);
+    diffNav, latestReply, githubPost, $("refresh"), replyNav);
   document.body.append(readerActions);
 
   function setLatestReply(target) {
@@ -446,7 +447,12 @@
   function setChangeJump(jump) {
     previousChange.onclick = jump ? () => jump(-1) : null;
     nextChange.onclick = jump ? () => jump(1) : null;
-    previousChange.hidden = nextChange.hidden = !jump;
+    previousChange.disabled = nextChange.disabled = !jump;
+  }
+  function resetDiffNav() {
+    setChangeJump(null);
+    diffNav.hidden = true;
+    diffNav.querySelector(".diff-picker")?.remove();
   }
 
   function adjacentChange(positions, current, direction) {
@@ -479,14 +485,17 @@
         buttons.push(el("button", { type: "button", class: "btn", text: "確認した", onclick: seenIt }));
       }
     }
-    // 比較対象は一か所で切り替えられるようにし、スマホでボタンが増え過ぎないようにする。
-    const targets = [["saved1", "直前の保存版"], ["saved2", "2つ前の保存版"], ["first", "初版"], ["previous", "前に開いた試作版"]];
+    // 版選択は差分移動と同じ追従操作列に置く。差分がなくても比較対象は切り替えられる。
+    const targets = [["saved1", "直前版"], ["saved2", "2つ前"], ["first", "初版"], ["previous", "閲覧版"]];
     if (d.compare) targets.push(["manuscript", "現行本文"]);
-    const picker = el("select", { class: "btn", "aria-label": "差分の比較対象", onchange: e => {
+    const picker = el("select", { class: "btn diff-picker", "aria-label": "差分の比較対象", title: "差分の比較対象", onchange: e => {
+      if (!live()) return;
       const selected = e.target.value;
       if (targets.some(([key]) => key === selected)) location.hash = "#doc=" + d.key + (selected === "manuscript" ? "" : "&compare=" + selected);
-    } }, targets.map(([key, name]) => el("option", { value: key, selected: key === mode, text: name })));
-    buttons.unshift(picker);
+    } }, targets.map(([key, name]) => el("option", { value: key, selected: key === mode, text: name + (key === mode && version ? " " + version : "") })));
+    diffNav.querySelector(".diff-picker")?.remove();
+    diffNav.prepend(picker);
+    diffNav.hidden = false;
     return el("div", { class: "changes" }, el("span", { text: description }), buttons);
   }
 
@@ -759,7 +768,7 @@
     if (!unlocked || !token) return;
     if (current) current();
     current = null; clearTimeout(posTimer);
-    setChangeJump(null);
+    resetDiffNav();
     setGitHubPost(null);
     setLatestReply(null);
     setReplyNavigation();
@@ -824,7 +833,7 @@
     clearTimeout(autoTimer); stopPassWatch(); passRevision++; composing = false;
     $("token").value = ""; $("newpass").value = ""; $("pass").value = "";
     view().replaceChildren(); gate(message);
-    setChangeJump(null);
+    resetDiffNav();
     setGitHubPost(null);
     setLatestReply(null);
     setReplyNavigation();
