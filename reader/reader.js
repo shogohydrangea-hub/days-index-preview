@@ -18,7 +18,7 @@
     { key: "s05b", shelf: "常設資料", name: "本文記録 第二部", path: "setting/05_本文記録_第二部.md" },
     { key: "s05c", shelf: "常設資料", name: "本文記録 第三部", path: "setting/05_本文記録_第三部.md" },
     { key: "quick", shelf: "常設資料", name: "早見表", path: "setting/DAYS_早見表.txt" },
-    { key: "part3draft", shelf: "検討中", name: "第三部試作（序章・二章）", path: "work/第三部_試作.md", novel: true },
+    { key: "part3draft36", shelf: "検討中", name: "第三部試作（三〜六章）", path: "work/第三部_三章〜六章_試作.md", novel: true },
     { key: "rules", shelf: "編集会議", name: "編集会議の決まり", path: "編集会議.md" },
     { key: "readme", shelf: "編集会議", name: "README（入口）", path: "README.md" },
   ];
