@@ -1,7 +1,7 @@
 """本文の章の目次を index.html に書き込む（章の名前は公開ページに出さず、番号と行だけ）。
 使い方：python3 tools/update_chapters.py <days-manuscripts のフォルダ>
 本文が更新されたら、ライラが手元の正本の写しで走らせて push する（自動にはしない。2026-12-13 しょうご）。
-見出しの決まり：行頭が「序章」「一章」〜「四十章」（漢数字）「終章」のあとに全角空白。第二部（.md）は「## 」で始まる行。
+見出しの決まり：行頭が「序章」「一章」〜「四十章」（漢数字）「終章」のあとに全角空白。第二部・第三部（.md）は「## 」で始まる行。
 見つかった章だけボタンになる。
 本文の下の小さい行の、章数・文字数（04 執筆・推敲指針の定義）・ファイルの大きさもここで書き直す。版と日時は更新した人が書く。"""
 import json
@@ -18,6 +18,7 @@ CHAPTER = "^(序章|" + "|".join(n + "章" for n in sorted(NUMBERS, key=len, rev
 files = {
     "text/第一部_名もなき月.txt": CHAPTER,
     "text/第二部_歩みの先に.md": "^## " + CHAPTER[1:],
+    "text/第三部.md": "^## " + CHAPTER[1:],
 }
 html = index.read_text()
 for path, heading in files.items():
