@@ -109,16 +109,17 @@
     const g = gen;
     return keep("doc:" + d.key, await gh("/contents/" + enc(d.path), true), g);
   }
-  // 検討中の試作だけ、前に開いた版・初版との違いに色を付ける。版はコミットの識別子で覚える（本文は保存しない）。
+  // 検討中の試作だけ、閲覧版・保存履歴・初版との違いに色を付ける。版はコミットの識別子で覚える（本文は保存しない）。
   const SHA = /^[0-9a-f]{40}$/;
   const tracksChanges = d => d.shelf === "検討中";
-  async function latestSha(d) {
+  async function recentHistory(d) {
     const g = gen;
-    const list = await gh("/commits?path=" + encodeURIComponent(d.path) + "&per_page=1");
-    const sha = list && list[0] && list[0].sha;
-    if (!SHA.test(sha || "")) throw new Error("版を確かめられませんでした。");
+    const list = await gh("/commits?path=" + encodeURIComponent(d.path) + "&per_page=4");
+    if (!Array.isArray(list) || !list.length || list.some(c => !SHA.test(c?.sha || ""))) {
+      throw new Error("版を確かめられませんでした。");
+    }
     if (g !== gen) throw new Stale();
-    return sha;
+    return list.map(c => c.sha);
   }
   // 現在の版を起点にファイルのコミット履歴を最後まで辿り、最初の登録版を取る。
   // 初版は閲覧履歴に依存しない。取得に失敗しても別の版に置き換えない。
@@ -348,9 +349,10 @@
 
   // 前に開いた試作版の識別子を保持する。初版比較はこの基準を変更しない。
   async function changesFor(d, mode) {
-    let head, src;
+    let head, src, history;
     try {
-      head = await latestSha(d);
+      history = await recentHistory(d);
+      head = history[0];
       src = await getDocAt(d, head);
     } catch (e) {
       if (e instanceof Stale || e instanceof AuthError) throw e;
@@ -362,7 +364,10 @@
     const result = { src, seen: { base, head } };
     if (mode === "manuscript") return result;
     try {
-      const ref = mode === "first" ? await initialSha(d, head) : base;
+      // 直前・2つ前は閲覧履歴や「確認した」と独立し、同一パスの保存履歴で決める。
+      const ref = mode === "saved1" ? history[1] : mode === "saved2" ? history[2]
+        : mode === "first" ? (history.length < 4 ? history.at(-1) : await initialSha(d, head)) : base;
+      if (!ref) return { ...result, marks: null, missing: true };
       const old = ref === head ? src : await getDocAt(d, ref);
       return { ...result, marks: ref === head ? diffLines([], []) : diffLines(cleanLines(old), cleanLines(src)), version: docVersion(old) };
     } catch (e) {
@@ -449,13 +454,14 @@
     return positions.findLast(top => top < current - 3) ?? positions.at(-1);
   }
 
-  function changeControls(d, box, live, { marks, seen, mode, version }) {
+  function changeControls(d, box, live, { marks, seen, mode, version, missing }) {
     if (!tracksChanges(d)) return null;
     const hunks = marks?.hunks || 0;
     const buttons = [];
-    const target = mode === "first" ? "初版" : mode === "previous" ? "前に開いた試作版" : "現行本文";
+    const target = { first: "初版", previous: "前に開いた試作版", saved1: "直前の保存版", saved2: "2つ前の保存版", manuscript: "現行本文" }[mode];
     const label = target + (version ? " " + version : "") + "との差分";
-    const description = marks ? (hunks ? label + "（" + hunks + "か所）" : label + "はありません。")
+    const description = missing ? target + "はまだありません。"
+      : marks ? (hunks ? label + "（" + hunks + "か所）" : label + "はありません。")
       : label + "を表示できませんでした。";
     if (hunks) {
       const spots = [...box.querySelectorAll(".change-start")];
@@ -473,9 +479,14 @@
         buttons.push(el("button", { type: "button", class: "btn", text: "確認した", onclick: seenIt }));
       }
     }
-    if (mode !== "previous") buttons.push(el("a", { class: "btn", href: "#doc=" + d.key + "&compare=previous", text: "前に開いた試作版と比較" }));
-    if (mode !== "first") buttons.push(el("a", { class: "btn", href: "#doc=" + d.key + "&compare=first", text: "初版と比較" }));
-    if (d.compare && mode !== "manuscript") buttons.push(el("a", { class: "btn", href: "#doc=" + d.key, text: "現行本文と比較" }));
+    // 比較対象は一か所で切り替えられるようにし、スマホでボタンが増え過ぎないようにする。
+    const targets = [["saved1", "直前の保存版"], ["saved2", "2つ前の保存版"], ["first", "初版"], ["previous", "前に開いた試作版"]];
+    if (d.compare) targets.push(["manuscript", "現行本文"]);
+    const picker = el("select", { class: "btn", "aria-label": "差分の比較対象", onchange: e => {
+      const selected = e.target.value;
+      if (targets.some(([key]) => key === selected)) location.hash = "#doc=" + d.key + (selected === "manuscript" ? "" : "&compare=" + selected);
+    } }, targets.map(([key, name]) => el("option", { value: key, selected: key === mode, text: name })));
+    buttons.unshift(picker);
     return el("div", { class: "changes" }, el("span", { text: description }), buttons);
   }
 
@@ -519,10 +530,10 @@
     const live = ticket();
     busy();
     try {
-      const mode = comparison === "first" ? "first" : !d.compare || comparison === "previous" ? "previous" : "manuscript";
-      let src, marks, seen, version;
+      const mode = ["first", "saved1", "saved2", "previous"].includes(comparison) ? comparison : d.compare ? "manuscript" : "previous";
+      let src, marks, seen, version, missing;
       if (tracksChanges(d)) {
-        ({ src, marks, seen, version } = await changesFor(d, mode));
+        ({ src, marks, seen, version, missing } = await changesFor(d, mode));
         if (!live()) return;
         if (mode === "manuscript") ({ marks, version } = await compareWithManuscript(d, src));
       } else src = await getDoc(d);
@@ -538,7 +549,7 @@
         for (const [name, id] of heads) grid.append(el("a", { href: "#", text: name, onclick: e => { e.preventDefault(); $(id).scrollIntoView(); } }));
         kids.push(el("details", { class: "toc" }, el("summary", { text: "目次（" + heads.length + "）" }), grid));
       }
-      const controls = changeControls(d, box, live, { marks, seen, mode, version });
+      const controls = changeControls(d, box, live, { marks, seen, mode, version, missing });
       if (controls) kids.push(controls);
       kids.push(box);
       if (d.shelf === "本文") {
