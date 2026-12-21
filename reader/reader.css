@@ -162,20 +162,23 @@ body:has(#tools:not([hidden])):has(.reply-nav:not([hidden])) main {
 /* 試作の版選択と差分移動は同じ追従行に収める。差分がない版でも版選択は有効。 */
 .reader-actions .diff-nav {
   display: flex;
-  align-items: stretch;
+  align-items: center;
   gap: .25rem;
   box-shadow: none;
 }
-.diff-nav button, .diff-nav .diff-picker,
-.reader-actions:has(.diff-nav:not([hidden])) #refresh {
-  height: 44px;
+.diff-nav button, .diff-nav .diff-picker {
   min-height: 44px;
-  max-height: 44px;
   font-size: .85rem;
   padding-inline: .45rem;
   box-shadow: 0 2px 10px #0006;
   white-space: nowrap;
 }
-.diff-nav button, .reader-actions:has(.diff-nav:not([hidden])) #refresh { justify-content: center; }
+/* 版選択は元の自然な高さを維持し、その実測値に移動・更新を合わせる。 */
+.reader-actions:has(.diff-nav:not([hidden])) { align-items: center; }
+.diff-nav button, .reader-actions:has(.diff-nav:not([hidden])) #refresh {
+  height: var(--diff-picker-height, 44px);
+  min-height: 44px;
+  justify-content: center;
+}
 .diff-nav button:disabled { opacity: .5; cursor: default; }
 .diff-nav .diff-picker { width: min(8rem, 35vw); min-width: 0; display: inline-block; }

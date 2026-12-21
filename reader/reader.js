@@ -111,10 +111,12 @@
   }
   // 検討中の試作だけ、閲覧版・保存履歴・初版との違いに色を付ける。版はコミットの識別子で覚える（本文は保存しない）。
   const SHA = /^[0-9a-f]{40}$/;
+  const SAVED_MODES = Array.from({ length: 5 }, (_, i) => "saved" + (i + 1));
+  const HISTORY_LIMIT = SAVED_MODES.length + 2; // 最新版・比較可能な5版・古い履歴の有無を判定する1版
   const tracksChanges = d => d.shelf === "検討中";
   async function recentHistory(d) {
     const g = gen;
-    const list = await gh("/commits?path=" + encodeURIComponent(d.path) + "&per_page=4");
+    const list = await gh("/commits?path=" + encodeURIComponent(d.path) + "&per_page=" + HISTORY_LIMIT);
     if (!Array.isArray(list) || !list.length || list.some(c => !SHA.test(c?.sha || ""))) {
       throw new Error("版を確かめられませんでした。");
     }
@@ -364,9 +366,10 @@
     const result = { src, seen: { base, head } };
     if (mode === "manuscript") return result;
     try {
-      // 直前・2つ前は閲覧履歴や「確認した」と独立し、同一パスの保存履歴で決める。
-      const ref = mode === "saved1" ? history[1] : mode === "saved2" ? history[2]
-        : mode === "first" ? (history.length < 4 ? history.at(-1) : await initialSha(d, head)) : base;
+      // 直前から5つ前までは閲覧履歴や「確認した」と独立し、同一パスの保存履歴で決める。
+      const savedIndex = SAVED_MODES.indexOf(mode) + 1;
+      const ref = savedIndex ? history[savedIndex]
+        : mode === "first" ? (history.length < HISTORY_LIMIT ? history.at(-1) : await initialSha(d, head)) : base;
       if (!ref) return { ...result, marks: null, missing: true };
       const old = ref === head ? src : await getDocAt(d, ref);
       return { ...result, marks: ref === head ? diffLines([], []) : diffLines(cleanLines(old), cleanLines(src)), version: docVersion(old) };
@@ -449,10 +452,27 @@
     nextChange.onclick = jump ? () => jump(1) : null;
     previousChange.disabled = nextChange.disabled = !jump;
   }
+  let diffPickerObserver = null;
   function resetDiffNav() {
     setChangeJump(null);
+    diffPickerObserver?.disconnect();
+    diffPickerObserver = null;
+    readerActions.style.removeProperty("--diff-picker-height");
     diffNav.hidden = true;
     diffNav.querySelector(".diff-picker")?.remove();
+  }
+  function fitDiffButtons(picker, live) {
+    diffPickerObserver?.disconnect();
+    const fit = () => {
+      if (!live() || !picker.isConnected) return;
+      const height = picker.getBoundingClientRect().height;
+      if (height > 0) readerActions.style.setProperty("--diff-picker-height", height + "px");
+    };
+    fit();
+    if (typeof ResizeObserver !== "undefined") {
+      diffPickerObserver = new ResizeObserver(fit);
+      diffPickerObserver.observe(picker);
+    }
   }
 
   function adjacentChange(positions, current, direction) {
@@ -464,7 +484,9 @@
     if (!tracksChanges(d)) return null;
     const hunks = marks?.hunks || 0;
     const buttons = [];
-    const target = { first: "初版", previous: "前に開いた試作版", saved1: "直前の保存版", saved2: "2つ前の保存版", manuscript: "現行本文" }[mode];
+    const savedIndex = SAVED_MODES.indexOf(mode) + 1;
+    const target = savedIndex ? (savedIndex === 1 ? "直前の保存版" : savedIndex + "つ前の保存版")
+      : { first: "初版", previous: "前に開いた試作版", manuscript: "現行本文" }[mode];
     const label = target + (version ? " " + version : "") + "との差分";
     const description = missing ? target + "はまだありません。"
       : marks ? (hunks ? label + "（" + hunks + "か所）" : label + "はありません。")
@@ -486,7 +508,8 @@
       }
     }
     // 版選択は差分移動と同じ追従操作列に置く。差分がなくても比較対象は切り替えられる。
-    const targets = [["saved1", "直前版"], ["saved2", "2つ前"], ["first", "初版"], ["previous", "閲覧版"]];
+    const targets = SAVED_MODES.map((key, i) => [key, i === 0 ? "直前版" : (i + 1) + "つ前"]);
+    targets.push(["first", "初版"], ["previous", "閲覧版"]);
     if (d.compare) targets.push(["manuscript", "現行本文"]);
     const picker = el("select", { class: "btn diff-picker", "aria-label": "差分の比較対象", title: "差分の比較対象", onchange: e => {
       if (!live()) return;
@@ -496,6 +519,7 @@
     diffNav.querySelector(".diff-picker")?.remove();
     diffNav.prepend(picker);
     diffNav.hidden = false;
+    fitDiffButtons(picker, live);
     return el("div", { class: "changes" }, el("span", { text: description }), buttons);
   }
 
@@ -539,7 +563,7 @@
     const live = ticket();
     busy();
     try {
-      const mode = ["first", "saved1", "saved2", "previous"].includes(comparison) ? comparison : d.compare ? "manuscript" : "previous";
+      const mode = (["first", "previous"].includes(comparison) || SAVED_MODES.includes(comparison)) ? comparison : d.compare ? "manuscript" : "previous";
       let src, marks, seen, version, missing;
       if (tracksChanges(d)) {
         ({ src, marks, seen, version, missing } = await changesFor(d, mode));
