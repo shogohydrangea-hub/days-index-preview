@@ -11,7 +11,6 @@
     { key: "part2", shelf: "本文", name: "第二部『歩みの先に』", path: "text/第二部_歩みの先に.md", novel: true },
     { key: "part3", shelf: "本文", name: "第三部（仮題）", path: "text/第三部.md", novel: true },
     { key: "part3draft79", shelf: "検討中", name: "第三部試作（七〜九章）", path: "work/第三部_七章〜九章_試作.md", novel: true },
-    { key: "part2draft1920", shelf: "検討中", name: "第二部試作（十九・二十章）", path: "work/第二部_十九〜二十章_試作.md", novel: true, compare: { key: "part2" } },
     { key: "s01", shelf: "常設資料", name: "世界設定資料集", path: "setting/01_世界設定資料集.txt" },
     { key: "s02", shelf: "常設資料", name: "物語構想・展開案", path: "setting/02_物語構想・展開案.txt" },
     { key: "s03", shelf: "常設資料", name: "言語・命名規則", path: "setting/03_言語・命名規則.txt" },
