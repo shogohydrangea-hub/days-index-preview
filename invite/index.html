@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>DAYS 招待メッセージ</title>
+<link rel="stylesheet" href="invite.css">
+</head>
+<body>
+<header><a href="../">DAYS</a><h1>招待メッセージ</h1></header>
+<main>
+<p id="wait">読み込んでいます。</p>
+<form id="set" hidden>
+  <label for="paste">この端末には、まだ招待リンクがありません。<br>招待リンクを貼り付けてください。次からは入力なしで使えます。</label>
+  <input id="paste" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="招待リンク">
+  <button class="main">この端末に覚えさせる</button>
+  <p id="err" role="alert"></p>
+</form>
+<div id="use" hidden>
+  <textarea id="msg" aria-label="メッセージの文面" spellcheck="false"></textarea>
+  <button id="all" class="main">メッセージをコピー</button>
+  <button id="one">招待リンクだけコピー</button>
+  <h2>中を確認する</h2>
+  <p>開いて数字5桁を決めると、送った相手と同じ中身が見られます。相手の5桁や読んでいる場所は変わりません。</p>
+  <a id="open" class="button" target="_blank" rel="noopener noreferrer">招待ページを開く</a>
+  <p class="end"><button id="forget">この端末から招待リンクを消す</button></p>
+</div>
+</main>
+<script src="invite.js"></script>
+</body>
+</html>
