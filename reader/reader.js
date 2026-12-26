@@ -51,6 +51,7 @@
   }
   function store(key, value) { try { value == null ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; } }
   function load(key) { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { return null; } }
+  for (const k of ["days-invite-key", "days-invite-text"]) store(k, null); // 12/26 の招待ページの初版が端末に残した鍵を消す
   const prefs = Object.assign({ fs: 1.06, order: "old", pos: {}, seen: {} }, load(PREFS) || {});
   if (!prefs.seen || typeof prefs.seen !== "object") prefs.seen = {};
   for (const key of ["foldedPosts", "issuePos"]) {
@@ -337,6 +338,32 @@
     view().replaceChildren(el("p", { class: "msg", text: e.message || String(e) }));
   }
 
+  // かおりへの招待メッセージ（しょうご用）。文面と招待リンクは非公開の正本にだけ置き、ここには書かない。端末にも保存しない。
+  const INVITE = "tools/kaori/invite.txt";
+  async function showInvite() {
+    setTab(""); current = null;
+    const live = ticket();
+    busy();
+    try {
+      const text = (await gh("/contents/" + enc(INVITE), true)).trim();
+      if (!live()) return;
+      const link = (/https:\/\/shogohydrangea-hub\.github\.io\/days-index-preview\/kaori\/#k=[A-Za-z0-9_-]{43}/.exec(text) || [])[0];
+      if (!link) throw new Error("文面に招待リンクが見つかりません。");
+      const box = el("textarea", { class: "invite-text", "aria-label": "メッセージの文面", spellcheck: "false" });
+      box.value = text;
+      const copy = get => async () => {
+        try { await navigator.clipboard.writeText(get()); toast("コピーしました。"); }
+        catch (e) { toast("コピーできませんでした。文面を長押ししてコピーしてください。"); }
+      };
+      view().replaceChildren(el("div", { class: "invite" },
+        el("h1", { text: "招待メッセージ" }), box,
+        el("button", { type: "button", class: "strong", onclick: copy(() => box.value), text: "メッセージをコピー" }),
+        el("button", { type: "button", onclick: copy(() => link), text: "招待リンクだけコピー" }),
+        el("h2", { text: "中を確認する" }),
+        el("p", { text: "開いて数字5桁を決めると、かおりと同じ中身が見られます。かおりの5桁や読んでいる場所は変わりません。" }),
+        el("a", { class: "btn", href: link, target: "_blank", rel: "noopener noreferrer", text: "かおり用ページを開く" })));
+    } catch (e) { fail(e, live); }
+  }
   function showLibrary() {
     setTab("lib"); current = null; routeSeq++;
     const v = view(); v.replaceChildren(el("h1", { text: "本文・資料" }));
@@ -810,6 +837,7 @@
     if ("doc" in p) showDoc(p.doc, restorePosition === true ? undefined : p.ch, p.compare);
     else if ("issue" in p && /^[1-9]\d{0,5}$/.test(p.issue)) showIssue(Number(p.issue));
     else if ("meeting" in p) showMeeting(p.meeting === "all");
+    else if ("invite" in p) showInvite();
     else showLibrary();
   }
 
@@ -837,7 +865,8 @@
     } else if (/^[1-9]\d{0,5}$/.test(p.get("issue") || "")) {
       const title = (p.get("title") || "").replace(/[\r\n]/g, " ").trim().slice(0, 180);
       name = "編集会議 #" + p.get("issue") + (title ? " " + title : "");
-    } else if (p.has("meeting")) name = p.get("meeting") === "all" ? "編集会議（履歴・全議題）" : "編集会議";
+    } else if (p.has("invite")) name = "招待メッセージ";
+    else if (p.has("meeting")) name = p.get("meeting") === "all" ? "編集会議（履歴・全議題）" : "編集会議";
     heading.textContent = name;
   }
   function gate(message) {
