@@ -1,0 +1,10 @@
+/* 曲のボタン（song.js） */
+.song { display: inline-grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; min-height: 0; padding: 0; border: 1px solid #b9a47199; border-radius: 50%; background: #0b1c25cc; color: #dcc99d; cursor: pointer; touch-action: manipulation; }
+.song:focus-visible { outline: 3px solid #e8916c; outline-offset: 2px; }
+.song svg { position: static; width: 1.4rem; height: 1.4rem; }
+.song .wave, .song.on .mute { display: none; }
+.song.on .wave { display: inline; }
+.hero .song { position: absolute; right: max(1rem, calc((100% - 60rem) / 2)); bottom: 1.05rem; z-index: 1; }
+.hero .song svg { position: static; width: 1.4rem; height: 1.4rem; }
+.bar .song { width: 2.2rem; height: 2.2rem; }
+.bar .song svg { width: 1.2rem; height: 1.2rem; }

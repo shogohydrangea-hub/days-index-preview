@@ -133,6 +133,8 @@ footer { padding-block: .85rem 1.1rem; color: var(--mist); font-size: .8125rem; 
 .shelf .meta { display: block; color: var(--mist); font-size: .75rem; line-height: 1.2; margin-top: -.1rem; }
 .shelf li.empty { color: var(--mist); font-size: .9rem; }
 </style>
+<link rel="stylesheet" href="song.css?v=1">
+<script src="song.js?v=1" defer></script>
 </head>
 <body>
 <header class="hero">
@@ -157,6 +159,7 @@ footer { padding-block: .85rem 1.1rem; color: var(--mist); font-size: .8125rem; 
 <h1>DAYS</h1>
 <p><span>第一部『名もなき月』</span><span>第二部『歩みの先に』</span></p>
 </div>
+<button type="button" class="song" id="song" data-volume=".6" aria-label="曲を流す"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="mute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
 </header>
 <main class="wrap">
 <nav class="entrances" aria-label="公開ページ">
