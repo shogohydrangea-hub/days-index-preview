@@ -33,11 +33,13 @@ if (viewer && typeof viewer.showModal === "function") {
         title: portrait.dataset.imageName,
         alt: portrait.querySelector("img").alt,
       }];
-      if (portrait.dataset.secondSrc) {
-        images.push({
-          src: portrait.dataset.secondSrc,
-          title: portrait.dataset.secondName,
-          alt: portrait.dataset.secondName + "の顔を近くから描いたイラスト",
+      for (const slot of ["second", "third"]) {
+        const src = portrait.dataset[slot + "Src"];
+        const title = portrait.dataset[slot + "Name"];
+        if (src) images.push({
+          src,
+          title,
+          alt: portrait.dataset[slot + "Alt"] || title + "の顔を近くから描いたイラスト",
         });
       }
       previous.hidden = next.hidden = images.length < 2;
