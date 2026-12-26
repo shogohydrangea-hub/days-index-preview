@@ -527,6 +527,7 @@
 
   let updateChapterButtons = null;
   function syncChapterButtons() { updateChapterButtons?.(); }
+  function ttsStopSafe() { try { ttsStop(); } catch (e) { /* 読み上げ未初期化 */ } }
   addEventListener("scroll", syncChapterButtons, { passive: true });
   addEventListener("resize", syncChapterButtons);
 
@@ -597,6 +598,7 @@
         savePrefs();
       }
       setToc(heads);
+      $("ttsbtn").hidden = !d.novel;
       const blocks = trackPosition(d.key, box);
       const target = chapter ? heads.find(([n]) => n === chapter) : null;
       if (target) $(target[1]).scrollIntoView();
@@ -800,6 +802,7 @@
     setReplyNavigation();
     readerActions.querySelector(".chapter-nav")?.remove();
     syncChapterButtons();
+    ttsStopSafe(); $("ttsbtn").hidden = true;
     let p = {};
     try {
       p = Object.fromEntries(location.hash.slice(1).split("&").filter(Boolean).map(s => { const i = s.indexOf("="); return i < 0 ? [s, ""] : [s.slice(0, i), decodeURIComponent(s.slice(i + 1))]; }));
@@ -977,6 +980,123 @@
     if (document.hidden) { current?.(); hiddenAt = Date.now(); return; }
     if (!unlocked || !token || Date.now() - hiddenAt < 5000 || !/^#(meeting|issue)/.test(location.hash)) return;
     refresh();
+  });
+
+  // ---- 読み上げ（本文だけ。端末内の日本語音声に限る：本文を外部へ送らない） ----
+  const TTS_READINGS = [["燈月", "とおづき"]];
+  const TTS_VOICE_ORDER = ["Kyoko", "O-ren", "Otoya", "Hattori", "Ayumi", "Haruka", "Ichiro", "Sayaka", "Nanami"];
+  const synth = "speechSynthesis" in window ? window.speechSynthesis : null;
+  const tts = { blocks: [], bi: 0, chunks: [], ci: 0, playing: false, gen: 0, now: null };
+  if (typeof prefs.ttsRate !== "number") prefs.ttsRate = 1;
+  const ttsPlay = el("button", { type: "button", "aria-label": "一時停止", text: "⏸" });
+  const ttsSlower = el("button", { type: "button", "aria-label": "遅く", text: "遅" });
+  const ttsRateLabel = el("span", { class: "tts-rate", "aria-live": "polite" });
+  const ttsFaster = el("button", { type: "button", "aria-label": "速く", text: "速" });
+  const ttsVoiceSel = el("select", { "aria-label": "声" });
+  const ttsClose = el("button", { type: "button", "aria-label": "読み上げを終える", text: "×" });
+  const ttsPanel = el("div", { class: "tts-panel", role: "group", "aria-label": "読み上げ", hidden: true },
+    ttsPlay, ttsSlower, ttsRateLabel, ttsFaster, ttsVoiceSel, ttsClose);
+  readerActions.prepend(ttsPanel);
+  function ttsLocalVoices() {
+    if (!synth) return [];
+    const vs = synth.getVoices().filter(v => /^ja\b|^ja-|^ja_/i.test(v.lang) && v.localService);
+    const rank = v => { const i = TTS_VOICE_ORDER.findIndex(n => v.name.toLowerCase().includes(n.toLowerCase())); return i < 0 ? 99 : i; };
+    return vs.sort((a, b) => rank(a) - rank(b));
+  }
+  function ttsVoice() {
+    const vs = ttsLocalVoices();
+    return vs.find(v => v.voiceURI === prefs.ttsVoice) || vs[0] || null;
+  }
+  function ttsFillVoices() {
+    const vs = ttsLocalVoices(), cur = ttsVoice();
+    ttsVoiceSel.replaceChildren(...vs.map(v => el("option", { value: v.voiceURI, text: v.name.replace(/\s*\(.*\)\s*$/, "") })));
+    if (cur) ttsVoiceSel.value = cur.voiceURI;
+    ttsVoiceSel.hidden = vs.length < 2;
+  }
+  if (synth) synth.addEventListener?.("voiceschanged", ttsFillVoices);
+  function ttsRateText() { ttsRateLabel.textContent = prefs.ttsRate.toFixed(1) + "×"; }
+  function ttsSplit(text) {
+    for (const [a, b] of TTS_READINGS) text = text.split(a).join(b);
+    const parts = text.replace(/([。！？!?」』])/g, "$1\n").split("\n").map(t => t.trim()).filter(Boolean);
+    const out = [];
+    for (const t of parts) {
+      if (out.length && (out[out.length - 1] + t).length <= 120) out[out.length - 1] += t; else out.push(t);
+    }
+    return out.flatMap(t => t.length <= 160 ? [t] : t.match(/[\s\S]{1,140}(?:[、，,]|$)|[\s\S]{1,140}/g));
+  }
+  function ttsMark(node) {
+    tts.now?.classList.remove("tts-now");
+    tts.now = node;
+    if (!node) return;
+    node.classList.add("tts-now");
+    const r = node.getBoundingClientRect();
+    if (r.top < barHeight() + 8 || r.bottom > innerHeight - 90) node.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+  function ttsSpeak() {
+    if (!tts.playing) return;
+    while (tts.bi < tts.blocks.length && tts.ci >= tts.chunks.length) {
+      if (tts.chunks.length) { tts.bi++; }
+      if (tts.bi >= tts.blocks.length) break;
+      tts.chunks = ttsSplit(tts.blocks[tts.bi].textContent || ""); tts.ci = 0;
+      if (!tts.chunks.length) { tts.chunks = [""]; tts.ci = 1; }
+    }
+    if (tts.bi >= tts.blocks.length) { ttsStop(); toast("最後まで読みました。"); return; }
+    ttsMark(tts.blocks[tts.bi]);
+    const voice = ttsVoice();
+    if (!voice) { ttsStop(); toast("端末内の日本語音声が見つかりません。"); return; }
+    const u = new SpeechSynthesisUtterance(tts.chunks[tts.ci]);
+    u.voice = voice; u.lang = voice.lang; u.rate = prefs.ttsRate;
+    const g = ++tts.gen;
+    u.onend = () => { if (g !== tts.gen || !tts.playing) return; tts.ci++; ttsSpeak(); };
+    u.onerror = e => { if (g !== tts.gen || ["interrupted", "canceled"].includes(e.error)) return; ttsStop(); toast("読み上げを続けられませんでした。"); };
+    synth.speak(u);
+  }
+  function ttsBlocks() {
+    const box = view().querySelector(".text.novel");
+    if (!box) return [];
+    return [...box.children].filter(n => /^(P|H2|H3|H4|BLOCKQUOTE)$/.test(n.tagName) && !n.classList.contains("gap") && (n.textContent || "").trim());
+  }
+  function ttsStart() {
+    if (!synth) { toast("この端末では読み上げを使えません。"); return; }
+    ttsFillVoices();
+    if (!ttsVoice()) {
+      // 声の一覧が後から届く端末がある
+      setTimeout(() => { ttsFillVoices(); if (ttsVoice()) ttsStart(); else toast("端末内の日本語音声が見つかりません。端末の設定で日本語の音声を追加してください。"); }, 600);
+      return;
+    }
+    tts.blocks = ttsBlocks();
+    if (!tts.blocks.length) return;
+    const top = barHeight() + 4;
+    let i = tts.blocks.findIndex(n => n.getBoundingClientRect().bottom > top);
+    tts.bi = i < 0 ? 0 : i; tts.chunks = ttsSplit(tts.blocks[tts.bi].textContent || ""); tts.ci = 0;
+    tts.playing = true; synth.cancel();
+    ttsPanel.hidden = false; $("ttsbtn").setAttribute("aria-pressed", "true");
+    ttsPlay.textContent = "⏸"; ttsPlay.setAttribute("aria-label", "一時停止"); ttsRateText();
+    ttsSpeak();
+  }
+  function ttsPause() { tts.playing = false; tts.gen++; synth?.cancel(); ttsPlay.textContent = "▶"; ttsPlay.setAttribute("aria-label", "続きを読む"); }
+  function ttsResume() { tts.playing = true; ttsPlay.textContent = "⏸"; ttsPlay.setAttribute("aria-label", "一時停止"); ttsSpeak(); }
+  function ttsStop() {
+    tts.playing = false; tts.gen++; synth?.cancel();
+    ttsMark(null); ttsPanel.hidden = true; $("ttsbtn").setAttribute("aria-pressed", "false");
+  }
+  function ttsRate(d) {
+    prefs.ttsRate = Math.min(1.8, Math.max(.6, Math.round((prefs.ttsRate + d) * 10) / 10)); savePrefs(); ttsRateText();
+    if (tts.playing) { tts.gen++; synth.cancel(); ttsSpeak(); }
+  }
+  $("ttsbtn").addEventListener("click", () => { if (ttsPanel.hidden) ttsStart(); else ttsStop(); });
+  ttsPlay.addEventListener("click", () => tts.playing ? ttsPause() : ttsResume());
+  ttsSlower.addEventListener("click", () => ttsRate(-.1));
+  ttsFaster.addEventListener("click", () => ttsRate(.1));
+  ttsClose.addEventListener("click", ttsStop);
+  ttsVoiceSel.addEventListener("change", () => { prefs.ttsVoice = ttsVoiceSel.value; savePrefs(); if (tts.playing) { tts.gen++; synth.cancel(); ttsSpeak(); } });
+  // 読んでいる段落を押したら、そこから読み直す
+  document.addEventListener("click", e => {
+    if (ttsPanel.hidden) return;
+    const n = e.target.closest?.(".text.novel > p, .text.novel > h2, .text.novel > h3, .text.novel > blockquote");
+    if (!n || e.target.closest("a, button, summary")) return;
+    const i = tts.blocks.indexOf(n); if (i < 0) return;
+    tts.gen++; synth.cancel(); tts.bi = i; tts.chunks = ttsSplit(n.textContent || ""); tts.ci = 0; ttsResume();
   });
   syncBar();
   gate();

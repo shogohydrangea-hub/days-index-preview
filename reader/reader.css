@@ -182,3 +182,12 @@ body:has(#tools:not([hidden])):has(.reply-nav:not([hidden])) main {
 }
 .diff-nav button:disabled { opacity: .5; cursor: default; }
 .diff-nav .diff-picker { width: min(8rem, 35vw); min-width: 0; display: inline-block; }
+
+/* 読み上げ */
+.tts-panel { display: flex; align-items: center; gap: .3rem; flex-wrap: wrap; background: #07141bee; border: 1px solid var(--brass); border-radius: .6rem; padding: .25rem .35rem; }
+.tts-panel[hidden] { display: none; }
+.tts-panel button { min-height: 44px; min-width: 44px; padding: .2rem .5rem; }
+.tts-panel select { min-height: 44px; max-width: 9rem; }
+.tts-rate { min-width: 2.6em; text-align: center; font-variant-numeric: tabular-nums; }
+.text .tts-now { background: rgba(185,164,113,.16); box-shadow: inset 3px 0 0 var(--brass); border-radius: 2px; }
+@media (forced-colors: active) { .text .tts-now { outline: 2px solid Highlight; } }
