@@ -7,9 +7,9 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>DAYS｜第一部 名もなき月</title>
-<link rel="stylesheet" href="kaori.css?v=6938d96ad95f">
-<script src="kaori.js?v=7b196a7b3d11" defer></script>
-<script src="kaori-photo.js" defer></script>
+<link rel="stylesheet" href="kaori.css?v=7331e3795a28">
+<script src="kaori.js?v=c700c4fae569" defer></script>
+<script src="kaori-photo.js?v=fb5474e9d837" defer></script>
 </head>
 <body>
 <header class="bar">
@@ -18,7 +18,7 @@
     <nav class="tabs" id="tabs" hidden aria-label="切り替え">
       <a href="#read" data-tab="read">読む</a>
       <a href="#people" data-tab="people">人物</a>
-      <a href="banes-map.png" target="_blank" rel="noopener" aria-label="地図（新しいタブで開く）">地図</a>
+      <a href="banes-map.png" id="maplink">地図</a>
     </nav>
     <div class="tools" id="tools" hidden>
       <button type="button" id="tocbtn" aria-expanded="false">目次</button>
@@ -57,6 +57,12 @@
   <div class="photo" id="photo" role="dialog" aria-modal="true" aria-label="画像を大きく表示" tabindex="-1" hidden>
     <img id="photoimg" alt="">
     <p class="photo-cap"><span id="photocap"></span>　タップで閉じる</p>
+  </div>
+  <div class="map" id="map" role="dialog" aria-modal="true" aria-label="地図" hidden>
+    <div class="map-in">
+      <div class="map-bar"><span id="maphint"></span><button type="button" id="mapclose">閉じる</button></div>
+      <div class="map-view"><img alt="バネス周辺の地図"></div>
+    </div>
   </div>
 </main>
 </body>

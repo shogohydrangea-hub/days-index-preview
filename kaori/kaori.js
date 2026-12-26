@@ -135,13 +135,14 @@
   }
   function showPeople() {
     setTab("people"); closeToc(); $("tocbtn").hidden = true; blocks = [];
-    const list = el("div", { class: "people" });
+    // 体裁は公開側の登場人物ページ（characters.html）に合わせる
+    const list = el("div", { class: "roster" });
     for (const c of book.chars) {
       const img = el("img", { alt: c.name, loading: "lazy" });
       if (/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(c.img)) img.src = c.img;
-      list.append(el("article", { class: "person" }, img, el("div", {}, el("h2", { text: c.name }), el("p", { class: "role", text: c.role }), el("p", { text: c.desc }))));
+      list.append(el("article", { class: "person" }, el("button", { type: "button", class: "portrait", "aria-label": c.name + "の画像を拡大" }, img), el("div", { class: "profile" }, el("h3", { text: c.name }), el("span", { class: "role", text: c.role }), el("p", { text: c.desc }))));
     }
-    $("view").replaceChildren(el("h1", { text: "人物" }), list, el("p", { class: "note", text: "読み進めると、登場人物が増えていきます。" }));
+    $("view").replaceChildren(el("div", { class: "cast" }, el("h1", { text: "登場人物" }), el("h2", { text: "第一部『名もなき月』" }), list, el("p", { class: "note", text: "読み進めると、登場人物が増えていきます。" })));
     scrollTo(0, 0);
   }
   function route() { if (!book || !unlocked) return; location.hash === "#people" ? showPeople() : showRead(); }
