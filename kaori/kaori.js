@@ -84,7 +84,7 @@
   }
   addEventListener("scroll", () => { if (location.hash === "#people" || !blocks.length) return; clearTimeout(posTimer); posTimer = setTimeout(savePos, 400); }, { passive: true });
 
-  function setTab(name) { for (const a of document.querySelectorAll(".tabs a")) a.dataset.tab === name ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); }
+  function setTab(name) { document.body.dataset.tab = name; for (const a of document.querySelectorAll(".tabs a")) a.dataset.tab === name ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); }
   function closeToc() { $("tocpanel").hidden = true; $("tocbtn").setAttribute("aria-expanded", "false"); }
   function toggleToc() {
     if (!$("tocpanel").hidden) return closeToc();
@@ -142,7 +142,7 @@
       if (/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(c.img)) img.src = c.img;
       list.append(el("article", { class: "person" }, el("button", { type: "button", class: "portrait", "aria-label": c.name + "の画像を拡大" }, img), el("div", { class: "profile" }, el("h3", { text: c.name }), el("span", { class: "role", text: c.role }), el("p", { text: c.desc }))));
     }
-    $("view").replaceChildren(el("div", { class: "cast" }, el("h1", { text: "登場人物" }), el("h2", { text: "第一部『名もなき月』" }), list, el("p", { class: "note", text: "読み進めると、登場人物が増えていきます。" })));
+    $("view").replaceChildren(el("header", { class: "cast-head" }, el("h1", { text: "登場人物" })), el("div", { class: "cast" }, el("h2", { text: "第一部『名もなき月』" }), list, el("p", { class: "note", text: "読み進めると、登場人物が増えていきます。" })));
     scrollTo(0, 0);
   }
   function route() { if (!book || !unlocked) return; location.hash === "#people" ? showPeople() : showRead(); }
