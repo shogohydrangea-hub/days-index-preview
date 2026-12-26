@@ -61,7 +61,7 @@ a:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
 .hero p span { display: inline-block; }
 .hero p span + span { margin-left: .45rem; }
 .entrances, .shelves { display: grid; gap: .65rem; }
-.entrances { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block: .85rem 1rem; }
+.entrances { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-block: .85rem 1rem; }
 .entrance, .shelves section {
   min-width: 0;
   border: 1px solid var(--line);
@@ -79,6 +79,7 @@ a:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
 .entrance:hover { background: var(--card); border-color: var(--brass); }
 .entrance strong { font: 800 1.17rem/1.4 var(--heading); }
 .entrance span { color: var(--mist); font-size: .875rem; line-height: 1.35; }
+@media (max-width: 27rem) { .entrances { gap: .4rem; } .entrance { padding: .55rem .45rem; } .entrance strong { font-size: 1.03rem; } .entrance span { font-size: .75rem; overflow-wrap: anywhere; } }
 .shelves { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .work-stack { display: grid; gap: inherit; min-width: 0; align-content: start; }
 .meeting-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .5rem; }
@@ -164,6 +165,7 @@ footer { padding-block: .85rem 1.1rem; color: var(--mist); font-size: .8125rem; 
 <main class="wrap">
 <nav class="entrances" aria-label="公開ページ">
 <a class="entrance" href="characters.html" target="_blank" rel="noopener"><strong>登場人物</strong><span>人物紹介・イラスト</span></a>
+<a class="entrance" href="landscapes.html" target="_blank" rel="noopener"><strong>風景</strong><span>各地の風景イラスト</span></a>
 <a class="entrance" id="map" href="globe.html" target="_blank" rel="noopener" data-download="globe.html" data-download-name="DAYS 地球儀 R58.html">
 <strong>地球儀</strong><span>R58 · 12/13 14:18 · 約22 MB</span>
 </a>

@@ -170,3 +170,15 @@ body.photo-open { overflow: hidden; }
 }
 .chapter-nav button { min-height: 44px; white-space: nowrap; box-shadow: 0 2px 10px #0006; }
 .chapter-nav button:disabled { opacity: .55; cursor: default; }
+
+/* 風景タブ追加：狭い画面でも読書用ボタンをできるだけ同じ行に収める。 */
+@media (max-width: 47.99rem) {
+  .tabs { flex-shrink: 0; gap: .08rem; padding: .15rem; }
+  .tabs a { white-space: nowrap; padding-inline: .48rem; }
+  .tools button:not(#lock) { padding-inline: .48rem; }
+}
+@media (max-width: 23.9rem) {
+  .bar-in { column-gap: .3rem; }
+  .tabs a { font-size: .85rem; padding-inline: .37rem; }
+  .tools button:not(#lock) { padding-inline: .38rem; font-size: .84rem; }
+}
