@@ -948,7 +948,7 @@
   function scheduleUnlock() {
     clearTimeout(autoTimer);
     if (!canAutoUnlock() || submitting) return;
-    autoTimer = setTimeout(() => { if (canAutoUnlock()) attemptUnlock(true); }, 900);
+    autoTimer = setTimeout(() => { if (canAutoUnlock()) attemptUnlock(true); }, 300);
   }
   function stopPassWatch() {
     clearInterval(passWatch); passWatch = null; seenPass = "";
