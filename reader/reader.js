@@ -10,6 +10,7 @@
     { key: "part1", shelf: "本文", name: "第一部『名もなき月』", path: "text/第一部_名もなき月.txt", novel: true },
     { key: "part2", shelf: "本文", name: "第二部『歩みの先に』", path: "text/第二部_歩みの先に.md", novel: true },
     { key: "part3", shelf: "本文", name: "第三部（仮題）", path: "text/第三部.md", novel: true },
+    { key: "part1draft1922", shelf: "検討中", name: "第一部試作（十九〜二十二章）", path: "work/第一部_十九章〜二十二章_試作.md", novel: true, compare: { key: "part1" } },
     { key: "part3draft79", shelf: "検討中", name: "第三部試作（七〜九章）", path: "work/第三部_七章〜九章_試作.md", novel: true },
     { key: "s01", shelf: "常設資料", name: "世界設定資料集", path: "setting/01_世界設定資料集.txt" },
     { key: "s02", shelf: "常設資料", name: "物語構想・展開案", path: "setting/02_物語構想・展開案.txt" },
@@ -209,7 +210,7 @@
   function diffLines(a, b) {
     const changed = new Map(), removed = new Map(), starts = new Set();
     const n = a.length, m = b.length;
-    if (n * m > 4e6) return null; // 大きすぎる資料は比べない
+    if (n * m > 6e6) return null; // 大きすぎる資料は比べない
     const w = m + 1, L = new Uint32Array((n + 1) * w);
     for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
       L[i * w + j] = a[i] === b[j] ? L[(i + 1) * w + j + 1] + 1 : Math.max(L[(i + 1) * w + j], L[i * w + j + 1]);
@@ -424,7 +425,8 @@
 
   async function compareWithManuscript(d, src) {
     try {
-      const official = cleanLines(await getDoc(DOCS.find(doc => doc.key === d.compare.key)));
+      const baseDoc = DOCS.find(doc => doc.key === d.compare.key);
+      const official = cleanLines(await getDoc(baseDoc)).map(line => baseDoc.path.endsWith(".txt") && CHAPTER_TXT.test(line) ? "## " + line : line);
       const draft = cleanLines(src);
       const wanted = manuscriptChapters(draft);
       const available = manuscriptChapters(official);
