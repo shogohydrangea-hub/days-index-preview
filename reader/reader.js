@@ -448,7 +448,9 @@
   const nextChange = el("button", {
     id: "next-change", type: "button", "aria-label": "次の変更へ", text: "差分↓", disabled: true,
   });
-  const diffNav = el("div", { class: "diff-nav", role: "group", "aria-label": "試作の差分操作", hidden: true }, previousChange, nextChange);
+  const foldOldDiff = el("button", { type: "button", class: "diff-fold", hidden: true, text: "変更前を畳む・削除を隠す" });
+  let hideDeletedDiff = false; // 表示だけの設定。比較版を切り替えても、このタブでは維持する。
+  const diffNav = el("div", { class: "diff-nav", role: "group", "aria-label": "試作の差分操作", hidden: true }, previousChange, nextChange, foldOldDiff);
   const latestReply = el("button", {
     type: "button", "aria-label": "最新の返信へ", text: "最新レス", hidden: true,
   });
@@ -486,6 +488,8 @@
   let diffPickerObserver = null;
   function resetDiffNav() {
     setChangeJump(null);
+    foldOldDiff.hidden = true;
+    foldOldDiff.onclick = null;
     diffPickerObserver?.disconnect();
     diffPickerObserver = null;
     readerActions.style.removeProperty("--diff-picker-height");
@@ -524,15 +528,47 @@
       : label + "を表示できませんでした。";
     if (hunks) {
       const spots = [...box.querySelectorAll(".change-start")];
-      if (spots.length) setChangeJump(direction => {
-        if (!live()) return;
-        const current = scrollY;
-        const offset = barHeight() + 12;
-        const max = document.scrollingElement.scrollHeight - document.scrollingElement.clientHeight;
-        const positions = spots.map(spot => Math.min(max, Math.max(0, spot.getBoundingClientRect().top + current - offset)));
-        const top = adjacentChange(positions, current, direction);
-        scrollTo({ top, behavior: "auto" });
-      });
+      const before = [...box.querySelectorAll("details.was")];
+      const deleted = [...box.querySelectorAll(".gone")];
+      const updateJump = () => {
+        const visible = spots.filter(spot => !spot.hidden);
+        setChangeJump(visible.length ? direction => {
+          if (!live()) return;
+          const current = scrollY;
+          const offset = barHeight() + 12;
+          const max = document.scrollingElement.scrollHeight - document.scrollingElement.clientHeight;
+          const positions = visible.map(spot => Math.min(max, Math.max(0, spot.getBoundingClientRect().top + current - offset)));
+          const top = adjacentChange(positions, current, direction);
+          scrollTo({ top, behavior: "auto" });
+        } : null);
+      };
+      const updateOld = collapse => {
+        if (collapse) for (const old of before) old.open = false;
+        for (const old of deleted) old.hidden = hideDeletedDiff;
+        const hiding = deleted.length && hideDeletedDiff;
+        foldOldDiff.textContent = hiding ? "削除を表示" : before.length && deleted.length ? "変更前を畳む・削除を隠す" : before.length ? "変更前を畳む" : "削除を隠す";
+        foldOldDiff.title = hiding ? "非表示の削除箇所を再表示（変更前は個別に開けます）" : "変更前を一括で畳み、削除箇所を非表示にする";
+        foldOldDiff.classList.toggle("is-compact", !!hiding);
+        updateJump();
+      };
+      if (before.length || deleted.length) {
+        foldOldDiff.hidden = false;
+        foldOldDiff.onclick = () => {
+          if (!live()) return;
+          const edge = barHeight() + 12;
+          // 旧文が上方で大きく縮んでも、現在読んでいる本文を目印にして位置を保つ。
+          const anchor = [...box.children].find(node => !node.matches(".was, .gone, .gap") && node.getBoundingClientRect().bottom > edge);
+          const anchorTop = anchor?.getBoundingClientRect().top;
+          const restore = deleted.length && hideDeletedDiff;
+          if (deleted.length) hideDeletedDiff = !hideDeletedDiff;
+          updateOld(!restore);
+          if (anchor && anchorTop != null) {
+            const desiredTop = anchorTop >= innerHeight ? edge : anchorTop;
+            scrollBy({ top: anchor.getBoundingClientRect().top - desiredTop, behavior: "auto" });
+          }
+        };
+      }
+      updateOld(hideDeletedDiff);
       if (mode === "previous" && seen) {
         const seenIt = () => { if (!live()) return; prefs.seen[d.key] = { base: seen.head, head: seen.head }; savePrefs(); route(true); };
         buttons.push(el("button", { type: "button", class: "btn", text: "確認した", onclick: seenIt }));
