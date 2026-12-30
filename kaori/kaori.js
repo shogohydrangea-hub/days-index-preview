@@ -105,10 +105,12 @@
   function closeToc() { $("tocpanel").hidden = true; $("tocbtn").setAttribute("aria-expanded", "false"); }
   function toggleToc() {
     if (!$("tocpanel").hidden) return closeToc();
-    const list=shelf();
-    bookTabs.picker(list,volumes().slice(0,lastOpen()+1).map(v=>v.title),currentPart(),document.body.dataset.tab,closeToc);
-    $("tocpanel").replaceChildren(list);
-    $("tocpanel").hidden = false; $("tocbtn").setAttribute("aria-expanded", "true");
+    if(active>=0) savePos();
+    const n=currentPart(), entries=[];
+    lines(n).split("\n").forEach((t,index)=>{
+      if(CHAPTER.test(t)) entries.push({text:t.trim(),index});
+    });
+    bookTabs.chapters(volumes()[n].title,entries,prefs[positionKey(n)]??0,j=>visit(n,j));
   }
   let updateChapterButtons = null;
   function syncChapterButtons() { updateChapterButtons?.(); }
@@ -151,28 +153,20 @@
   function shelf() {
     const box = el("section", {class:"shelf"});
     volumes().slice(0, lastOpen()+1).forEach((v,i) => {
-      const group = el("details", {open:i === active ? "" : null}, el("summary", {text:v.title}));
-      const list = el("div", {class:"chapter-list"});
-      lines(i).split("\n").filter(l=>CHAPTER.test(l)).forEach((t,j)=>{
-        list.append(el("button", {text:t.trim(),onclick:()=>visit(i,j)}));
-      });
+      const group=el("section",{},el("h2",{class:"part-heading",text:v.title}));
       const canResume = prefs.lastPart === i || prefs[positionKey(i)] > 0 || prefs[positionKey(i)+"Offset"] != null;
       const actions = el("div",{class:"part-actions"},
         el("button",{type:"button",text:"最初から",onclick:()=>visit(i,0)}),
         el("button",{type:"button",text:"続きから",disabled:canResume?null:"",onclick:()=>visit(i)}));
-      group.append(actions,list); box.append(group);
+      group.append(actions); box.append(group);
     });
     return box;
   }
   function showShelf() {
     leave(); setTab("read"); $("tocbtn").hidden = true;
     bookTabs.context(null,currentPart());
-    const list = shelf();
-    const n = prefs.lastPart ?? 0;
-    if (n <= lastOpen() && (prefs.lastPart != null || prefs.pos))
-      list.prepend(el("button",{type:"button",class:"resume",text:"続きから読む",onclick:()=>visit(n)}));
-    else list.prepend(el("button",{type:"button",class:"resume",text:"第一部を読む",onclick:()=>visit(0,0)}));
-    $("view").replaceChildren(el("h1",{class:"books-title",text:"目次"}),list);
+    $("tabs").hidden=true;
+    $("view").replaceChildren(el("h1",{class:"books-title",text:"DAYS"}),shelf());
     syncBar(); scrollTo(0,0);
   }
   function resume() {
@@ -230,7 +224,7 @@
     const m=/^#(?:people|map|scenes)-(\d+)$/.exec(location.hash);
     return m && +m[1]<=lastOpen() ? +m[1] : Math.min(lastOpen(),prefs.lastPart ?? 0);
   };
-  function selectPart(n) { bookTabs.context(volumes()[n].title,n,"#volume-"+n); }
+  function selectPart(n) { $("tabs").hidden=false; bookTabs.context(volumes()[n].title,n,"#volume-"+n); }
   function showPeople() {
     leave(); setTab("people"); $("tocbtn").hidden = true;
     const cast = el("div",{class:"cast"});

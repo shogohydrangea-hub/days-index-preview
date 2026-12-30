@@ -332,7 +332,7 @@
   let tocBook = null;
   const books = DOCS.filter(d=>d.shelf==="本文");
   const titleOf = d=>d.name.replace("『","　").replace("』","");
-  function novelShelf(selected) {
+  function novelShelf() {
     const box=el("section",{class:"novel-shelf"});
     function visit(d,ch) {
       closeToc();
@@ -341,23 +341,11 @@
       else location.hash=hash;
     }
     const last=books.find(d=>d.key===prefs.lastBook);
-    if(!selected && last) box.append(el("button",{class:"resume",text:"続きから読む",onclick:()=>visit(last)}));
     for(const d of books) {
-      const list=el("div",{class:"chapter-list"});
-      const start=el("button",{text:"最初から",onclick:()=>visit(d,"序章")});
-      const group=el("details",{open:selected===d},el("summary",{text:titleOf(d)}),
-        el("div",{class:"part-actions"},start,el("button",{text:"続きから",disabled:last!==d && prefs.pos[d.key]==null,onclick:()=>visit(d)})),list);
-      group.ontoggle=async()=>{
-        if(!group.open || list.childElementCount) return;
-        list.textContent="読み込み中…";
-        try {
-          const lines=cleanLines(await getDoc(d));
-          if(!group.isConnected || !unlocked) return;
-          const titles=lines.filter(t=>d.path.endsWith(".txt")?CHAPTER_TXT.test(t):/^## +/.test(t)).map(t=>t.replace(/^## +/,"").trim());
-          list.replaceChildren(...titles.map(text=>el("button",{text,onclick:()=>visit(d,text.split("　")[0].slice(0,12))})));
-        } catch { list.textContent="章を取得できませんでした。開き直してください。"; }
-      };
-      box.append(group);
+      box.append(el("section",{},el("h2",{class:"part-heading",text:titleOf(d)}),
+        el("div",{class:"part-actions"},
+          el("button",{text:"最初から",onclick:()=>visit(d,"序章")}),
+          el("button",{text:"続きから",disabled:last!==d && prefs.pos[d.key]==null,onclick:()=>visit(d)}))));
     }
     return box;
   }
@@ -370,21 +358,47 @@
     closeToc();
   }
   function closeToc() { $("tocpanel").hidden = true; $("tocbtn").setAttribute("aria-expanded", "false"); }
-  function toggleToc() {
+  function chapterEntries(box,heads) {
+    const entries=[];
+    Array.from(box.children).forEach((h,index)=>{
+      const heading=heads[entries.length];
+      if(heading && h.id===heading[1]) entries.push({text:h.textContent,index,key:heading[0]});
+    });
+    return entries;
+  }
+  async function toggleToc() {
     if (!$("tocpanel").hidden) return closeToc();
     const grid = el("div", { class: "toc-grid" });
     for (const [name, id] of tocHeads) grid.append(el("a", { href: "#", text: name, onclick: e => { e.preventDefault(); closeToc(); const h = $(id); if (h) h.scrollIntoView(); } }));
     if(tocBook) {
-      const kind=$("tabs").querySelector("[aria-current]")?.dataset.tab;
-      const list=novelShelf(kind==="read"?tocBook:null);
-      list.querySelector(".resume")?.remove();
-      bookTabs.picker(list,books.map(titleOf),books.indexOf(tocBook),kind,closeToc);
-      $("tocpanel").replaceChildren(list);
+      const d=tocBook,seq=routeSeq;
+      if(tocHeads.length) current?.();
+      try {
+        let entries=cache.get("chapters:"+d.key);
+        if(!entries) {
+          const src=await getDoc(d);
+          if(!unlocked || seq!==routeSeq || tocBook!==d) return;
+          const rendered=render(src,{novel:true,txt:d.path.endsWith(".txt")});
+          entries=chapterEntries(rendered.box,rendered.heads);
+          cache.set("chapters:"+d.key,entries);
+        }
+        bookTabs.chapters(titleOf(d),entries,prefs.pos[d.key]??0,i=>{
+          closeToc();
+          if(tocHeads.length) $(tocHeads[i][1]).scrollIntoView();
+          else location.hash="#doc="+d.key+"&ch="+encodeURIComponent(entries[i].key);
+        });
+      } catch {
+        if(seq!==routeSeq || !unlocked) return;
+        $("tocpanel").textContent="目次を取得できませんでした。";
+        $("tocpanel").hidden=false; $("tocbtn").setAttribute("aria-expanded","true");
+      }
+      return;
     } else $("tocpanel").replaceChildren(grid);
     $("tocpanel").scrollTop=0;
     $("tocpanel").hidden = false; $("tocbtn").setAttribute("aria-expanded", "true");
   }
   function setTab(name) {
+    $("tabs").hidden=false;
     if (name !== "doc") setToc([]);
     for (const a of document.querySelectorAll(".tabs a")) {
       if (a.dataset.tab === name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
@@ -426,7 +440,7 @@
   }
   function showLibrary() {
     setTab("lib"); current = null; routeSeq++;
-    bookTabs.context(null,Math.max(0,books.findIndex(d=>d.key===prefs.lastBook)));
+    $("tabs").hidden=true;
     const v = view(); v.replaceChildren(el("h1", {class:"books-title",text:"目次"}),novelShelf());
     for (const shelf of ["常設資料", "検討中", "編集会議"]) {
       v.append(el("h2", { class: "shelf-title", text: shelf }));
@@ -890,7 +904,7 @@
         el("a", { class: "btn", href: "#", text: "一覧へ" }),
         el("a", { class: "btn", href: WEB + "/blob/main/" + enc(d.path), target: "_blank", rel: "noopener noreferrer", text: "GitHubで開く" }));
       const kids = [bar];
-      if (d.shelf==="本文") { kids.push(el("details",{class:"toc"},el("summary",{text:"目次"}),novelShelf(d))); } else if (heads.length > 1) {
+      if (d.shelf!=="本文" && heads.length > 1) {
         const grid = el("div", { class: "toc-grid" });
         for (const [name, id] of heads) grid.append(el("a", { href: "#", text: name, onclick: e => { e.preventDefault(); $(id).scrollIntoView(); } }));
         kids.push(el("details", { class: "toc" }, el("summary", { text: "目次（" + heads.length + "）" }), grid));
@@ -908,6 +922,7 @@
         prefs.seen[d.key] = seen;
         savePrefs();
       }
+      if(d.shelf==="本文") cache.set("chapters:"+d.key,chapterEntries(box,heads));
       setToc(heads,d.shelf==="本文"?d:null);
       $("ttsbtn").hidden = !d.novel;
       if (d.novel) lastDraft = d.shelf === "本文" ? null : {key:d.key, comparison};

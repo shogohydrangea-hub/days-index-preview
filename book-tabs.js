@@ -100,9 +100,12 @@
   const trigger=document.getElementById("tocbtn"), tabs=document.getElementById("tabs");
   const menu=document.getElementById("tocpanel");
   trigger.setAttribute("aria-controls","tocpanel");
+  const back=document.querySelector(".bar .back"), home=back?.href;
+  const mark=document.querySelector(".part-mark");
   function context(title,n,read) {
-    trigger.classList.toggle("part-title",!!title);
-    trigger.textContent=title ? title+"　目次 ▾" : "目次";
+    mark.hidden=!title;
+    mark.textContent=title ? title.split(/[　（]/)[0] : "";
+    if(back) back.href=title?"#books":home;
     if(title) trigger.hidden=false;
     for(const link of tabs.querySelectorAll("a")) {
       const kind=link.dataset.tab;
@@ -116,34 +119,24 @@
       }
     }
   }
-  function picker(list,titles,n,kind,close) {
-    const row=node("div","","part-picker");
-    const label={read:"目次",people:"人物",map:"地図",scenes:"風景"}[kind];
-    if(label && titles.length>1) {
-      row.append(node("strong",kind==="read"?"部を選ぶ":label+"を切り替える"));
-      titles.forEach((title,i)=>{
-        const b=node("button",title.split("　")[0]);
-        if(i===n) b.setAttribute("aria-pressed","true");
-        b.disabled=["map","scenes"].includes(kind) && !has(kind,i);
-        b.onclick=()=>{
-          if(kind==="read") {
-            list.querySelectorAll("details").forEach((group,j)=>group.open=i===j);
-            row.querySelectorAll("button").forEach(btn=>btn.removeAttribute("aria-pressed"));
-            b.setAttribute("aria-pressed","true");
-            menu.scrollTop=0;
-          } else { close(); if(n!==i) location.hash=kind+"-"+i; }
-        };
-        row.append(b);
-      });
-    }
-    const dismiss=node("button","閉じる");
-    dismiss.onclick=()=>{close();trigger.focus({preventScroll:true});};
-    row.append(dismiss);
-    list.prepend(row,node("strong","本文の目次","part-caption"));
-    menu.scrollTop=0;
+  function chapters(title,entries,pos,visit) {
+    const list=node("div","","chapter-list");
+    list.append(node("strong",title));
+    const selected=Math.max(0,entries.findLastIndex(e=>e.index<=pos));
+    entries.forEach((entry,i)=>{
+      const b=node("button",entry.text);
+      if(i===selected) b.setAttribute("aria-current","location");
+      b.onclick=()=>visit(i);
+      list.append(b);
+    });
+    menu.replaceChildren(list);
+    menu.hidden=false;
+    trigger.setAttribute("aria-expanded","true");
+    const here=list.querySelector("[aria-current]");
+    menu.scrollTop=here ? here.offsetTop-menu.clientHeight/2 : 0;
   }
   document.addEventListener("click",e=>{
     if(!menu.hidden && !menu.contains(e.target) && !trigger.contains(e.target)) trigger.click();
   },true);
-  window.bookTabs={maps,context,picker,panel,roster,terrain:()=>picture("kaori/terrain.png","千年前・隔絶中・完全崩壊後の地形図")};
+  window.bookTabs={maps,context,chapters,panel,roster,terrain:()=>picture("kaori/terrain.png","千年前・隔絶中・完全崩壊後の地形図")};
 })();
