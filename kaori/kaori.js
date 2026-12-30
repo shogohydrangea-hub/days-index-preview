@@ -222,7 +222,7 @@
   function showPeople() {
     leave(); setTab("people"); $("tocbtn").hidden = true;
     const cast = el("div",{class:"cast"});
-    for (const v of volumes().slice(0,lastOpen()+1)) {
+    for (const v of volumes().slice(0,Math.min(lastOpen(), prefs.lastPart ?? 0)+1)) {
       if (!v.chars?.length) continue;
       cast.append(el("h2",{text:v.title}),roster(v.chars));
     }
