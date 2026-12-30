@@ -10,7 +10,7 @@
     box.hidden = true;
     big.removeAttribute("src");
     document.body.classList.remove("photo-open");
-    if (from) from.focus();
+    if (from) from.focus({preventScroll:true});
     from = null;
   }
   document.getElementById("view").addEventListener("click", e => {
@@ -22,7 +22,7 @@
     cap.textContent = img.alt;
     box.hidden = false;
     document.body.classList.add("photo-open");
-    box.focus();
+    box.focus({preventScroll:true});
   });
   box.addEventListener("click", close);
   // 地図のポップ

@@ -177,10 +177,7 @@
       visit(n+1,0);
     }})));
     if (n === 0 && next) {
-      box.querySelector(".next-book").append(el("button", {
-        type:"button", class:"extras", text:"地図と人物を見る", "aria-haspopup":"dialog",
-        onclick:()=>showExtras(next.chars.filter(c=>c.afterFirst))
-      }));
+      box.querySelector(".next-book").before(extras(next.chars.filter(c=>c.afterFirst)));
     }
     $("view").replaceChildren(box, ...(navigation ? [navigation] : []));
     syncBar();
@@ -188,46 +185,46 @@
     if (target) target.scrollIntoView(); else scrollTo(0,0);
     savePos(); syncChapterButtons();
   }
-  function showExtras(chars) {
-    const modal = el("dialog",{class:"extras-panel","aria-labelledby":"extras-title"});
-    const close = el("button",{type:"button",text:"閉じる",onclick:()=>modal.close()});
-    const inside = el("div",{class:"extras-content"});
-    const zoomable = (src,name) => {
-      const img = el("img",{src,alt:name});
-      const button = el("button",{type:"button","aria-label":name+"を拡大","aria-pressed":"false"},img);
-      button.onclick = e => {
+  function roster(chars) {
+    const list = el("div", {class:"roster"});
+    for (const c of chars) {
+      const img = el("img", { alt:c.name, loading:"lazy" });
+      if (/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(c.img)) img.src = c.img;
+      list.append(el("article",{class:"person"},el("button",{type:"button",class:"portrait","aria-label":c.name+"の画像を拡大"},img),el("div",{class:"profile"},el("h3",{text:c.name}),el("span",{class:"role",text:c.role}),el("p",{text:c.desc}))));
+    }
+    return list;
+  }
+  function extras(chars) {
+    const group = el("details",{class:"extras"},el("summary",{text:"人物と三段階地形図"}));
+    group.addEventListener("toggle",()=>{
+      if (!group.open || group.children.length > 1) return;
+      const img = el("img",{src:"terrain.png",alt:"千年前・隔絶中・完全崩壊後の地形図",width:887,height:1774});
+      const zoom = el("button",{type:"button","aria-label":"地形図を拡大","aria-pressed":"false"},img);
+      const frame = el("div",{class:"extras-frame"},zoom);
+      zoom.onclick = e => {
         const r = img.getBoundingClientRect();
         const x = e.detail ? (e.clientX-r.left)/r.width : .5;
         const y = e.detail ? (e.clientY-r.top)/r.height : .5;
-        const big = button.classList.toggle("zoomed");
-        button.setAttribute("aria-pressed", String(big));
-        button.setAttribute("aria-label",name+(big?"を縮小":"を拡大"));
-        const frame = button.parentElement;
+        const big = zoom.classList.toggle("zoomed");
+        zoom.setAttribute("aria-pressed",String(big));
+        zoom.setAttribute("aria-label",big?"地形図を縮小":"地形図を拡大");
         frame.scrollTo(x*img.width-frame.clientWidth/2,y*img.height-frame.clientHeight/2);
       };
-      return el("div",{class:"extras-frame"},button);
-    };
-    inside.append(el("h3",{text:"千年前・隔絶中・完全崩壊後"}),el("p",{text:"画像をタップで拡大・縮小"}),zoomable("terrain.png","隔絶域の三段階地形図"));
-    const pair = el("div",{class:"extras-pair"});
-    for (const c of chars) pair.append(el("section",{},zoomable(c.img,c.name),el("h3",{text:c.name}),el("p",{text:c.role}),el("p",{text:c.desc})));
-    inside.append(pair);
-    modal.append(el("header",{},el("h2",{id:"extras-title",text:"地図と人物"}),close),inside);
-    modal.onclose = () => { modal.remove(); document.body.classList.remove("photo-open"); };
-    modal.onclick = e => { if(e.target === modal) modal.close(); };
-    document.body.append(modal); document.body.classList.add("photo-open"); modal.showModal();
+      group.append(roster(chars),el("h3",{text:"千年前・隔絶中・完全崩壊後"}),frame,
+        el("button",{class:"fold-end",type:"button",text:"閉じる",onclick:()=>{
+          group.open=false;
+          group.querySelector("summary").focus({preventScroll:true});
+          group.scrollIntoView({block:"center"});
+        }}));
+    });
+    return group;
   }
   function showPeople() {
     leave(); setTab("people"); $("tocbtn").hidden = true;
     const cast = el("div",{class:"cast"});
     for (const v of volumes().slice(0,lastOpen()+1)) {
       if (!v.chars?.length) continue;
-      const list = el("div", {class:"roster"});
-      for (const c of v.chars) {
-        const img = el("img", { alt:c.name, loading:"lazy" });
-        if (/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(c.img)) img.src = c.img;
-        list.append(el("article",{class:"person"},el("button",{type:"button",class:"portrait","aria-label":c.name+"の画像を拡大"},img),el("div",{class:"profile"},el("h3",{text:c.name}),el("span",{class:"role",text:c.role}),el("p",{text:c.desc}))));
-      }
-      cast.append(el("h2",{text:v.title}),list);
+      cast.append(el("h2",{text:v.title}),roster(v.chars));
     }
     $("view").replaceChildren(el("header",{class:"cast-head"},el("h1",{text:"登場人物"})),cast);
     scrollTo(0,0); syncBar();
@@ -248,7 +245,6 @@
   }
   function lock(which, message) {
     leave();
-    document.querySelector(".extras-panel")?.close();
     gen++; book = null; unlocked = false; pendingKey = null; blocks = []; heads = []; clearTimeout(posTimer);
     for (const i of ["newpin", "newpin2", "pin"]) $(i).value = "";
     $("view").replaceChildren(); $("tocpanel").replaceChildren(); closeToc(); $("banner").hidden = true;
