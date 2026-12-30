@@ -176,11 +176,45 @@
       if (!savePrefs()) { $("banner").hidden=false; $("banner").textContent="この端末には保存できません。"; }
       visit(n+1,0);
     }})));
+    if (n === 0 && next) {
+      box.querySelector(".next-book").append(el("button", {
+        type:"button", class:"extras", text:"地図と人物を見る", "aria-haspopup":"dialog",
+        onclick:()=>showExtras(next.chars.filter(c=>c.afterFirst))
+      }));
+    }
     $("view").replaceChildren(box, ...(navigation ? [navigation] : []));
     syncBar();
     const target = chapter == null ? blocks[prefs[positionKey(n)]] : headings[chapter];
     if (target) target.scrollIntoView(); else scrollTo(0,0);
     savePos(); syncChapterButtons();
+  }
+  function showExtras(chars) {
+    const modal = el("dialog",{class:"extras-panel","aria-labelledby":"extras-title"});
+    const close = el("button",{type:"button",text:"閉じる",onclick:()=>modal.close()});
+    const inside = el("div",{class:"extras-content"});
+    const zoomable = (src,name) => {
+      const img = el("img",{src,alt:name});
+      const button = el("button",{type:"button","aria-label":name+"を拡大","aria-pressed":"false"},img);
+      button.onclick = e => {
+        const r = img.getBoundingClientRect();
+        const x = e.detail ? (e.clientX-r.left)/r.width : .5;
+        const y = e.detail ? (e.clientY-r.top)/r.height : .5;
+        const big = button.classList.toggle("zoomed");
+        button.setAttribute("aria-pressed", String(big));
+        button.setAttribute("aria-label",name+(big?"を縮小":"を拡大"));
+        const frame = button.parentElement;
+        frame.scrollTo(x*img.width-frame.clientWidth/2,y*img.height-frame.clientHeight/2);
+      };
+      return el("div",{class:"extras-frame"},button);
+    };
+    inside.append(el("h3",{text:"千年前・隔絶中・完全崩壊後"}),el("p",{text:"画像をタップで拡大・縮小"}),zoomable("terrain.png","隔絶域の三段階地形図"));
+    const pair = el("div",{class:"extras-pair"});
+    for (const c of chars) pair.append(el("section",{},zoomable(c.img,c.name),el("h3",{text:c.name}),el("p",{text:c.role}),el("p",{text:c.desc})));
+    inside.append(pair);
+    modal.append(el("header",{},el("h2",{id:"extras-title",text:"地図と人物"}),close),inside);
+    modal.onclose = () => { modal.remove(); document.body.classList.remove("photo-open"); };
+    modal.onclick = e => { if(e.target === modal) modal.close(); };
+    document.body.append(modal); document.body.classList.add("photo-open"); modal.showModal();
   }
   function showPeople() {
     leave(); setTab("people"); $("tocbtn").hidden = true;
@@ -214,6 +248,7 @@
   }
   function lock(which, message) {
     leave();
+    document.querySelector(".extras-panel")?.close();
     gen++; book = null; unlocked = false; pendingKey = null; blocks = []; heads = []; clearTimeout(posTimer);
     for (const i of ["newpin", "newpin2", "pin"]) $(i).value = "";
     $("view").replaceChildren(); $("tocpanel").replaceChildren(); closeToc(); $("banner").hidden = true;
