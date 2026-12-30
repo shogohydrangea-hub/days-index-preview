@@ -622,6 +622,60 @@
     return nav;
   }
 
+  function afterFirst() {
+    const group = el("details",{class:"extras"},el("summary",{text:"人物と三段階地形図"}));
+    const dialog = el("dialog",{class:"portrait-view"});
+    const photo = el("img",{alt:""});
+    dialog.append(photo,el("p",{text:"タップで閉じる"}));
+    dialog.onclick = () => dialog.close();
+    group.addEventListener("toggle",()=>{
+      if (!group.open || group.children.length > 1) return;
+      const pair = el("div",{class:"pair"});
+      for (const c of [
+        {
+                "full": "portraits/full/tozuki.webp",
+                "img": "portraits/tozuki.webp",
+                "name": "燈月（とおづき）",
+                "role": "旅の途中で出会う少女",
+                "desc": "長い黒髪の少女。聞き慣れない言葉を一つずつ覚え、自分から人に話しかけるようになる。"
+        },
+        {
+                "full": "portraits/full/miragonite.webp?v=f7a41fdb",
+                "img": "portraits/miragonite.webp?v=b033acb4",
+                "name": "ミラゴナイト",
+                "role": "ミラルディア王太子",
+                "desc": "ワイズの異母兄。近衛を率いて、異変の調査が進む沿岸へ向かう。"
+        }
+]) {
+        const button = el("button",{type:"button","aria-label":c.name+"の画像を拡大",onclick:()=>{
+          photo.src=c.full; photo.alt=c.name;
+          dialog.setAttribute("aria-label",c.name);
+          dialog.showModal();
+        }},el("img",{src:c.img,alt:c.name}));
+        pair.append(el("article",{},button,el("h3",{text:c.name}),el("small",{text:c.role}),el("p",{text:c.desc})));
+      }
+      const img = el("img",{src:"kaori/terrain.png",alt:"千年前・隔絶中・完全崩壊後の地形図",width:887,height:1774});
+      const zoom = el("button",{type:"button","aria-label":"地形図を拡大","aria-pressed":"false"},img);
+      const frame = el("div",{class:"extras-frame"},zoom);
+      zoom.onclick = e => {
+        const r = img.getBoundingClientRect();
+        const x = e.detail ? (e.clientX-r.left)/r.width : .5;
+        const y = e.detail ? (e.clientY-r.top)/r.height : .5;
+        const big = zoom.classList.toggle("zoomed");
+        zoom.setAttribute("aria-pressed",String(big));
+        zoom.setAttribute("aria-label",big?"地形図を縮小":"地形図を拡大");
+        frame.scrollTo(x*img.width-frame.clientWidth/2,y*img.height-frame.clientHeight/2);
+      };
+      group.append(pair,el("h3",{text:"千年前・隔絶中・完全崩壊後"}),frame,
+        el("button",{class:"fold-end",text:"閉じる",onclick:()=>{
+          group.open=false;group.querySelector("summary").focus({preventScroll:true});
+          group.scrollIntoView({block:"center"});
+        }}));
+    });
+    return el("section",{class:"after-first"},group,dialog,
+      el("a",{class:"btn",href:"#doc=part2&ch=序章",text:"第二部を開く"}));
+  }
+
   async function showDoc(key, chapter, comparison) {
     setTab("lib");
     const d = DOCS.find(d => d.key === key);
@@ -652,6 +706,7 @@
       const controls = changeControls(d, box, live, { marks, seen, mode, version, missing });
       if (controls) kids.push(controls);
       kids.push(box);
+      if (d.key === "part1") kids.push(afterFirst());
       if (d.shelf === "本文") {
         const navigation = chapterNavigation(heads.map(([, id]) => box.querySelector("#" + id)));
         if (navigation) readerActions.prepend(navigation);
