@@ -1108,7 +1108,8 @@
       setTab(kind);
       const part=lastDraft ? 2 : Math.max(0,books.findIndex(d=>d.key===prefs.lastBook));
       if(kind==="people") {
-        const visible=[profiles[0][1], [...profiles[2][1].slice(0,2),...profiles[1][1]], []][part];
+        const trio=[...profiles[0][1].slice(0,2),profiles[2][1][0]];
+        const visible=[profiles[0][1], [...trio,profiles[2][1][1],...profiles[1][1]], trio][part];
         const cast=el("div",{class:"cast"},el("h2",{text:titleOf(books[part])}));
         if(visible.length) cast.append(bookTabs.roster(visible));
         const hidden=profiles[2][1].filter(c=>!visible.includes(c));

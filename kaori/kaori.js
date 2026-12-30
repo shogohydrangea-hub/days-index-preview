@@ -225,8 +225,15 @@
   function showPeople() {
     leave(); setTab("people"); $("tocbtn").hidden = true;
     const cast = el("div",{class:"cast"});
-    const v=volumes()[currentPart()];
-    if(v.chars?.length) cast.append(el("h2",{text:v.title}),roster(v.chars));
+    const n=currentPart(), parts=volumes(), v=parts[n];
+    let chars=v.chars || [];
+    if(n===1 || n===2) {
+      const pool=[...chars,...parts.slice(0,n).flatMap(part=>part.chars || [])];
+      const trio=[/^ワイズ$/, /^ヤン$/, /^燈月(?:（|$)/];
+      chars=[...trio.map(re=>pool.find(c=>re.test(c.name))).filter(Boolean),
+        ...chars.filter(c=>!trio.some(re=>re.test(c.name)))];
+    }
+    if(chars.length) cast.append(el("h2",{text:v.title}),roster(chars));
     $("view").replaceChildren(el("header",{class:"cast-head"},el("h1",{text:"登場人物"})),cast);
     scrollTo(0,0); syncBar();
   }
