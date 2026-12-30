@@ -221,13 +221,12 @@
     });
     return group;
   }
+  const currentPart=()=>Math.min(lastOpen(),prefs.lastPart ?? 0);
   function showPeople() {
     leave(); setTab("people"); $("tocbtn").hidden = true;
     const cast = el("div",{class:"cast"});
-    for (const v of volumes().slice(0,Math.min(lastOpen(), prefs.lastPart ?? 0)+1)) {
-      if (!v.chars?.length) continue;
-      cast.append(el("h2",{text:v.title}),roster(v.chars));
-    }
+    const v=volumes()[currentPart()];
+    if(v.chars?.length) cast.append(el("h2",{text:v.title}),roster(v.chars));
     $("view").replaceChildren(el("header",{class:"cast-head"},el("h1",{text:"登場人物"})),cast);
     scrollTo(0,0); syncBar();
   }
@@ -242,7 +241,7 @@
     else if (location.hash === "#map" || location.hash === "#scenes") {
       const kind = location.hash.slice(1);
       leave(); setTab(kind); $("tocbtn").hidden=true;
-      $("view").replaceChildren(bookTabs.panel(kind));
+      $("view").replaceChildren(bookTabs.panel(kind,currentPart()));
       syncBar(); scrollTo(0,0);
     } else if (location.hash === "#read") resume();
     else showShelf();

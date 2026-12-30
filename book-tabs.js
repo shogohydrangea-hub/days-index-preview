@@ -50,26 +50,40 @@
     button.append(img); button.onclick=()=>enlarge(pictures);
     return button;
   }
-  function panel(kind, profiles) {
+  function panel(kind, part=0) {
     const box=node("section","","book-panel");
     box.append(node("h1", {map:"地図",scenes:"風景",people:"登場人物"}[kind]));
+    if(part>0) {
+      box.append(node("p",["第一部","第二部","第三部"][part]+"の"+box.firstChild.textContent+"はまだ登録されていません。"));
+      return box;
+    }
     if(kind==="map") {
       box.append(node("h2","バネス周辺"),picture("kaori/banes-map.png","バネス周辺の地図"));
     } else if(kind==="scenes") {
       for(const [file,title] of [["vuana","港町ヴアナ"],["banes-village","三つ子岩の入江の村"]])
         box.append(node("h2",title),picture("landscapes/"+file+".webp",title),node("p","ミラルディア王国・バネス辺境伯領"));
-    } else {
-      for (const [heading,characters] of profiles) {
-        const grid=node("div","","book-cast");
-        for(const {name,img,role,desc,pictures} of characters) {
-          const card=node("article");
-          card.append(picture(img,name,pictures),node("h3",name),node("small",role),node("p",desc));
-          grid.append(card);
-        }
-        box.append(node("h2",heading),grid);
-      }
     }
     return box;
   }
-  window.bookTabs={panel,terrain:()=>picture("kaori/terrain.png","千年前・隔絶中・完全崩壊後の地形図")};
+  function roster(chars) {
+    const grid=node("div","","roster");
+    for(const {name,img,role,desc,pictures} of chars) {
+      const card=node("article","","person"), info=node("div","","profile");
+      const thumb=picture(img,name,pictures?.slice(0,1));
+      thumb.className="portrait";
+      thumb.onclick=()=>{
+        const dialog=node("dialog","","cast-photo"), image=node("img");
+        image.src=url(pictures?.[0]?.[0] || img); image.alt=name;
+        dialog.append(image,node("p",name+"　タップで閉じる"));
+        dialog.onclick=()=>dialog.close();
+        dialog.onclose=()=>dialog.remove();
+        document.getElementById("view").append(dialog);
+        dialog.showModal();
+      };
+      info.append(node("h3",name),node("span",role,"role"),node("p",desc));
+      card.append(thumb,info); grid.append(card);
+    }
+    return grid;
+  }
+  window.bookTabs={panel,roster,terrain:()=>picture("kaori/terrain.png","千年前・隔絶中・完全崩壊後の地形図")};
 })();

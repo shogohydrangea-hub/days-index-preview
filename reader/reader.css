@@ -253,3 +253,40 @@ body:has(#tools:not([hidden])):has(.diff-nav:not([hidden]) .diff-fold:not([hidde
 .portrait-view img { max-width:92vw; max-height:80dvh; display:block; margin:auto; }
 body:has(.portrait-view[open]) { overflow:hidden; }
 .fold-end { display:block; margin:1rem auto; min-height:44px; }
+
+.cast-head { width: 100vw; margin: -1.2rem 0 0 50%; transform: translateX(-50%); padding: .9rem 0 1rem; background: linear-gradient(#0a1e28, #123844); border-bottom: 1px solid #b9a471; }
+.cast-head h1 { width: min(100% - 2rem, 64rem); margin: 0 auto; font: 700 clamp(2rem, 6vw, 3rem)/1.3 "Shippori Head", "Hiragino Mincho ProN", "Yu Mincho", serif; letter-spacing: 0; }
+body[data-tab="people"]:has(.cast-head) .bar { background: linear-gradient(#07141b, #0a1e28); border-bottom-color: transparent; }
+.cast { width: min(100vw - 2rem, 64rem); margin-left: 50%; transform: translateX(-50%); font-family: "Zen Kaku Gothic New", "Hiragino Sans", system-ui, sans-serif; line-height: 1.65; }
+.cast h2, .cast h3 { font-family: "Shippori Head", "Hiragino Mincho ProN", "Yu Mincho", serif; line-height: 1.3; letter-spacing: 0; }
+.cast h2 { margin: 1.5rem 0 .65rem; color: #dcc99d; font-size: 1.15rem; }
+.cast h3 { margin: 0; font-size: clamp(1rem, 4vw, 1.25rem); }
+.roster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.person { overflow: hidden; background: #112b36; border: 1px solid #2a4a56; border-radius: 3px; }
+.portrait, .portrait:hover { display: block; width: 100%; min-height: 0; aspect-ratio: 3 / 4; padding: 0; border: 0; border-radius: 0; background: #07141b; cursor: zoom-in; }
+.portrait img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.portrait:focus-visible { outline-offset: -3px; }
+.profile { padding: .65rem .65rem .8rem; overflow-wrap: anywhere; }
+.profile p { margin: .35rem 0 0; }
+.profile .role { display: block; color: #a7b9bc; font-size: .875rem; }
+@media (min-width: 45rem) { .roster { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; } .profile { padding: .75rem .9rem; } }
+
+.books-title { text-align:center; font: 1.35rem var(--heading); letter-spacing:.24em; margin:2.4rem 0 1.4rem; }
+.novel-shelf { max-width:36rem; margin:auto; }
+.novel-shelf details { border-bottom:1px solid #b9a47155; }
+.novel-shelf summary { font-family:var(--heading); cursor:pointer; padding:1.15rem .55rem; color:var(--moon); }
+.novel-shelf summary::marker { color:var(--brass); font-size:.75em; }
+.novel-shelf .resume { display:block; margin:1rem auto 2rem; min-height:46px; padding:.65rem 2rem; color:var(--night); background:var(--moon); border-radius:2rem; }
+.chapter-list { display:grid; gap:.2rem; padding-bottom:1rem; }
+.chapter-list button { text-align:left; color:var(--mist); background:transparent; border:0; border-radius:.4rem; padding:.65rem .8rem; min-height:44px; font:1rem var(--heading); }
+.chapter-list button:hover,.chapter-list button:focus-visible { background:#ffffff10; color:var(--moon); }
+.part-actions { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; margin:0 .35rem .7rem; }
+.part-actions button { min-height:44px; border-radius:2rem; color:var(--moon); font-size:.94rem; }
+.part-actions button:last-child:not(:disabled) { background:var(--moon); color:var(--night); }
+.part-actions button:disabled { opacity:.45; cursor:default; }
+.owner-only summary {cursor:pointer; color:var(--mist); padding:1.3rem 0 .7rem}
+.cast-photo[open] { display:grid; justify-items:center; background:transparent; border:none; padding:1rem; cursor:zoom-out; max-width:100vw; max-height:100dvh; }
+.cast-photo::backdrop { background:#000e; }
+.cast-photo img { max-width:100%; max-height:calc(100dvh - 4rem); object-fit:contain; border-radius:.6rem; }
+.cast-photo p { margin:.6rem 0 0; color:var(--mist); font-size:.9rem; }
+body:has(.cast-photo[open]) {overflow:hidden}
