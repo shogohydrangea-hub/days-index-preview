@@ -313,7 +313,6 @@
     catch (err) { if (g === gen) $("msg").textContent = "読み込めませんでした。時間をおいて開いてください。"; }
   }); });
   $("tocbtn").addEventListener("click", toggleToc);
-  $("lock").addEventListener("click", () => lock(null, "閉じました。"));
   function zoom(d) { prefs.fs = Math.min(1.6, Math.max(.85, Math.round((prefs.fs + d) * 100) / 100)); savePrefs(); document.documentElement.style.setProperty("--fs", prefs.fs + "rem"); }
   $("smaller").addEventListener("click", () => zoom(-.06));
   $("larger").addEventListener("click", () => zoom(.06));

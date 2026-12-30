@@ -27,6 +27,5 @@
   box.addEventListener("click", close);
   document.addEventListener("keydown", e=>{ if(e.key==="Escape") close(); });
   addEventListener("hashchange",close);
-  document.getElementById("lock").addEventListener("click", close);
   document.getElementById("tabs").addEventListener("click", close);
 })();
