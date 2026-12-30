@@ -83,11 +83,12 @@
   const positionKey = n => n === 0 ? "pos" : "pos" + (n + 1);
   const lines = n => volumes()[n].text.replace(/^##? /gm, "");
   function savePos() {
-    if (!blocks.length || active < 0) return;
+    if (!blocks.length || active < 0 || document.body.classList.contains("photo-open")) return;
     let lo = 0, hi = blocks.length - 1, ans = 0;
     const edge = barHeight() + 12;
     while (lo <= hi) { const m = (lo + hi) >> 1; if (blocks[m].getBoundingClientRect().top < edge) { ans = m; lo = m + 1; } else hi = m - 1; }
     prefs[positionKey(active)] = ans;
+    prefs[positionKey(active)+"Offset"] = barHeight()+8-blocks[ans].getBoundingClientRect().top;
     prefs.lastPart = active;
     savePrefs();
   }
@@ -104,7 +105,7 @@
   function closeToc() { $("tocpanel").hidden = true; $("tocbtn").setAttribute("aria-expanded", "false"); }
   function toggleToc() {
     if (!$("tocpanel").hidden) return closeToc();
-    $("tocpanel").replaceChildren(shelf(true));
+    $("tocpanel").replaceChildren(shelf());
     $("tocpanel").hidden = false; $("tocbtn").setAttribute("aria-expanded", "true");
   }
   let updateChapterButtons = null;
@@ -145,13 +146,10 @@
     if (location.hash !== dest) history.pushState(null, "", dest);
     showRead(n, chapter);
   }
-  function shelf(compact = false) {
-    const box = el("section", { class:"shelf" });
-    const n = prefs.lastPart ?? 0;
-    if (!compact && n <= lastOpen() && (prefs.pos || prefs.lastPart != null))
-      box.append(el("button", { class:"resume", text:"続きから読む", onclick:()=>visit(n) }));
+  function shelf() {
+    const box = el("section", {class:"shelf"});
     volumes().slice(0, lastOpen()+1).forEach((v,i) => {
-      const group = el("details", {open:compact && i === active ? "" : null}, el("summary", {text:v.title}));
+      const group = el("details", {open:i === active ? "" : null}, el("summary", {text:v.title}));
       const list = el("div", {class:"chapter-list"});
       lines(i).split("\n").filter(l=>CHAPTER.test(l)).forEach((t,j)=>{
         list.append(el("button", {text:t.trim(),onclick:()=>visit(i,j)}));
@@ -160,10 +158,9 @@
     });
     return box;
   }
-  function showShelf() {
-    leave(); setTab("read"); $("tocbtn").hidden = true;
-    $("view").replaceChildren(el("h1", {class:"books-title", text:"目次"}), shelf());
-    scrollTo(0,0); syncBar();
+  function resume() {
+    const n = Math.min(prefs.lastPart ?? 0,lastOpen());
+    showRead(n, prefs.lastPart == null && !prefs.pos ? 0 : undefined);
   }
   function showRead(n, chapter) {
     leave(); active = n; setTab("read"); $("tocbtn").hidden = false;
@@ -182,7 +179,10 @@
     $("view").replaceChildren(box, ...(navigation ? [navigation] : []));
     syncBar();
     const target = chapter == null ? blocks[prefs[positionKey(n)]] : headings[chapter];
-    if (target) target.scrollIntoView(); else scrollTo(0,0);
+    if (target) {
+      if (chapter != null) target.scrollIntoView();
+      else scrollTo(0, scrollY + target.getBoundingClientRect().top - barHeight() - 8 + (prefs[positionKey(n)+"Offset"] || 0));
+    } else scrollTo(0,0);
     savePos(); syncChapterButtons();
   }
   function roster(chars) {
@@ -198,18 +198,7 @@
     const group = el("details",{class:"extras"},el("summary",{text:"人物と三段階地形図"}));
     group.addEventListener("toggle",()=>{
       if (!group.open || group.children.length > 1) return;
-      const img = el("img",{src:"terrain.png",alt:"千年前・隔絶中・完全崩壊後の地形図",width:887,height:1774});
-      const zoom = el("button",{type:"button","aria-label":"地形図を拡大","aria-pressed":"false"},img);
-      const frame = el("div",{class:"extras-frame"},zoom);
-      zoom.onclick = e => {
-        const r = img.getBoundingClientRect();
-        const x = e.detail ? (e.clientX-r.left)/r.width : .5;
-        const y = e.detail ? (e.clientY-r.top)/r.height : .5;
-        const big = zoom.classList.toggle("zoomed");
-        zoom.setAttribute("aria-pressed",String(big));
-        zoom.setAttribute("aria-label",big?"地形図を縮小":"地形図を拡大");
-        frame.scrollTo(x*img.width-frame.clientWidth/2,y*img.height-frame.clientHeight/2);
-      };
+      const frame = bookTabs.terrain();
       group.append(roster(chars),el("h3",{text:"千年前・隔絶中・完全崩壊後"}),frame,
         el("button",{class:"fold-end",type:"button",text:"閉じる",onclick:()=>{
           group.open=false;
@@ -229,12 +218,20 @@
     $("view").replaceChildren(el("header",{class:"cast-head"},el("h1",{text:"登場人物"})),cast);
     scrollTo(0,0); syncBar();
   }
+  $("tabs").querySelector('[data-tab="read"]').addEventListener("click",e=>{
+    if(active >= 0) { e.preventDefault(); closeToc(); }
+  });
   function route() {
     if (!book || !unlocked) return;
     const match = /^#volume-(\d+)$/.exec(location.hash);
     if (match && +match[1] <= lastOpen()) showRead(+match[1]);
     else if (location.hash === "#people") showPeople();
-    else showShelf();
+    else if (location.hash === "#map" || location.hash === "#scenes") {
+      const kind = location.hash.slice(1);
+      leave(); setTab(kind); $("tocbtn").hidden=true;
+      $("view").replaceChildren(bookTabs.panel(kind));
+      syncBar(); scrollTo(0,0);
+    } else resume();
   }
 
   // ---- 開く ----
@@ -255,7 +252,7 @@
     $("gate").hidden = true; $("view").hidden = false; $("tabs").hidden = false; $("tools").hidden = false;
     for (const i of ["newpin", "newpin2", "pin"]) $(i).value = "";
     history.replaceState(null, "", location.pathname + "#read");
-    syncBar(); showShelf();
+    syncBar(); resume();
   }
   let pendingKey = null, busy = false;
   async function guarded(form, job) {

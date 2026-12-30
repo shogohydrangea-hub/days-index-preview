@@ -213,23 +213,28 @@ body:has(#tools:not([hidden])):has(.diff-nav:not([hidden]) .diff-fold:not([hidde
 .invite h2 { margin: 2rem 0 .3rem; font-size: 1.2rem; }
 .invite p { margin: 0; }
 
-.artlinks { display:flex; align-items:center; gap:.12rem; font-size:.9rem; }
-.artlinks a { color:var(--moon); text-decoration:none; padding:.5rem .42rem; border-radius:.5rem; }
-.artlinks a:hover,.artlinks a:focus-visible { background:var(--card); }
-.bar-in:has(.tools[hidden]) .artlinks { display:none; }
-@media(max-width:48rem) {
-  .bar-in { column-gap:.35rem; row-gap:.1rem; padding-block:.25rem; }
-  .artlinks { margin-left:auto; }
-  .artlinks a,.tabs a { font-size:.84rem; padding:.52rem .28rem; white-space:nowrap; }
+@media(max-width:62rem) {
+  .bar-in { gap:.2rem .45rem; padding-block:.3rem; }
   .bar-in .brand { font-size:1rem; }
-  .bar-in .tools { flex-basis:100%; gap:.25rem; }
+  .bar-in .tabs:not(.book-tabs) a { font-size:.84rem; padding:.38rem; }
+  .bar-in .book-tabs { order:3; }
+  .bar-in .tools { display:contents; }
+  #refresh { margin-left:auto; }
+  .bar-in .tools button:not(#refresh) { order:4; }
+  .bar-in::after { content:""; flex-basis:100%; order:2; }
+  .bar-in .tools button { padding-inline:.38rem; font-size:.83rem; }
+  .bar-in .book-tabs { margin-right:auto; }
+  .bar-in:has(.tools[hidden])::after { display:none; }
 }
-@media(max-width:23rem) {
-  .bar-in .tabs a,.artlinks a { font-size:.78rem; padding-inline:.14rem; }
-  .bar-in .tabs,.bar-in .artlinks { gap:.05rem; }
-  .bar-in .tools button { font-size:.82rem; padding-inline:.35rem; }
+@media(max-width:26rem) {
+  .bar-in { column-gap:.22rem; }
+  .bar-in .tools button { font-size:.78rem; padding-inline:.28rem; }
+  .bar-in .tabs.book-tabs a { padding-inline:.28rem; }
 }
-
+@media(max-width:22rem) {
+  .bar-in .tabs.book-tabs a { padding-inline:.18rem; font-size:.75rem; }
+  .bar-in .tools button { padding-inline:.2rem; font-size:.75rem; }
+}
 .after-first { padding:4rem 0 7rem; margin:auto; max-width:34rem; text-align:center; }
 .after-first > a { margin-top:1.5rem; padding:.75rem 1.25rem; }
 .extras { border-block:1px solid #b9a47166; }
@@ -247,8 +252,4 @@ body:has(#tools:not([hidden])):has(.diff-nav:not([hidden]) .diff-fold:not([hidde
 .portrait-view::backdrop { background:#000e; }
 .portrait-view img { max-width:92vw; max-height:80dvh; display:block; margin:auto; }
 body:has(.portrait-view[open]) { overflow:hidden; }
-.extras-frame { overflow:auto; max-height:65dvh; border-radius:.5rem; }
-.extras-frame button { display:block; padding:0; border:none; width:100%; max-width:none; cursor:zoom-in; }
-.extras-frame button.zoomed { width:max(160%,887px); cursor:zoom-out; }
-.extras-frame img { width:100%; height:auto; max-width:none; display:block; }
 .fold-end { display:block; margin:1rem auto; min-height:44px; }

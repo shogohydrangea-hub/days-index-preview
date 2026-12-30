@@ -7,8 +7,10 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>DAYS 読む</title>
-<link rel="stylesheet" href="reader/reader.css?v=20261231-extras">
-<script src="reader/reader.js?v=20261231-extras" defer></script>
+<link rel="stylesheet" href="reader/reader.css?v=tab1">
+<link rel="stylesheet" href="book-tabs.css?v=1">
+<script src="book-tabs.js?v=1" defer></script>
+<script src="reader/reader.js?v=tab1" defer></script>
 </head>
 <body>
 <header class="bar">
@@ -18,14 +20,15 @@
       <a href="#" data-tab="lib">本文・資料</a>
       <a href="#meeting" data-tab="meeting">編集会議</a>
     </nav>
-    <nav class="artlinks" aria-label="作品の資料">
-      <a href="characters.html" target="_blank" rel="noopener">人物</a>
-      <a href="kaori/banes-map.png" target="_blank" rel="noopener">地図</a>
-      <a href="landscapes.html" target="_blank" rel="noopener">風景</a>
+    <nav class="tabs book-tabs" id="tabs" hidden aria-label="作品">
+      <a href="#read" data-tab="read">読む</a>
+      <a href="#people" data-tab="people">人物</a>
+      <a href="#map" data-tab="map">地図</a>
+      <a href="#scenes" data-tab="scenes">風景</a>
     </nav>
     <div class="tools" id="tools" hidden>
       <button type="button" id="tocbtn" aria-expanded="false" hidden>目次</button>
-      <button type="button" id="ttsbtn" aria-pressed="false" hidden>読む</button>
+      <button type="button" id="ttsbtn" aria-pressed="false" hidden>読み上げ</button>
       <button type="button" id="smaller" aria-label="文字を小さく">A−</button>
       <button type="button" id="larger" aria-label="文字を大きく">A＋</button>
       <button type="button" id="refresh" aria-label="最新の内容に更新">更新</button>

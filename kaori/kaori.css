@@ -149,15 +149,6 @@ body[data-tab="people"]:has(.cast-head) .bar { background: linear-gradient(#0714
 body.photo-open { overflow: hidden; }
 
 /* 地図のポップ：地図を押すとその場所を拡大、指で動かせる */
-.map { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 1rem .75rem; background: #000c; }
-.map-in { display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(100%, 72rem, calc((100vh - 6rem) * 1.314)); max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); overflow: hidden; background: #112b36; border: 1px solid #2a4a56; border-radius: 3px; box-shadow: 0 16px 40px #000b; }
-.map-in.big { width: min(100%, 72rem); height: calc(100vh - 2rem); height: calc(100dvh - 2rem); }
-.map-bar { display: flex; align-items: center; gap: .8rem; padding: .4rem .5rem .4rem .8rem; }
-.map-bar span { color: var(--mist); font-size: .85rem; }
-.map-bar button { margin-left: auto; min-height: 44px; }
-.map-view { overflow: auto; overscroll-behavior: contain; }
-.map-view img { display: block; width: 100%; aspect-ratio: 2160 / 1644; cursor: zoom-in; }
-.map-in.big img { width: 1100px; max-width: none; cursor: zoom-out; }
 .banner { background: #e8916c1a; border: 1px solid #e8916c66; border-radius: .8rem; padding: .55rem .8rem; font-size: .9rem; }
 
 .chapter-nav {
@@ -209,9 +200,5 @@ body.photo-open { overflow: hidden; }
 .extras h3 { font:700 1rem/1.45 var(--heading); margin:0; }
 .extras > h3 { margin:1.6rem 0 .75rem; text-align:center; color:var(--brass); }
 .extras .profile p { margin:.4rem 0 0; font-size:.9rem; }
-.extras-frame { overflow:auto; max-height:65dvh; border-radius:.5rem; }
-.extras-frame button { display:block; padding:0; border:none; width:100%; max-width:none; cursor:zoom-in; }
-.extras-frame button.zoomed { width:max(160%,887px); cursor:zoom-out; }
-.extras-frame img { width:100%; height:auto; max-width:none; display:block; }
 .fold-end { display:block; margin:1rem auto; min-height:44px; }
 .extras + .next-book { padding-top:1.5rem; }

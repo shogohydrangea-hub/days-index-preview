@@ -296,11 +296,15 @@
   function syncBar() { document.documentElement.style.setProperty("--barh", (barHeight() + 8) + "px"); }
   addEventListener("resize", syncBar);
   let posTimer = null, current = null;
+  const readOffsets = {};
+  let lastDraft = null;
+  addEventListener("pagehide",()=>current?.());
   function trackPosition(key, box) {
     const blocks = [...box.children].filter(node => !node.classList.contains("was") && !node.classList.contains("gone"));
     current = () => {
       let lo = 0, hi = blocks.length - 1, ans = 0;
-      while (lo <= hi) { const mid = (lo + hi) >> 1; if (blocks[mid].getBoundingClientRect().top < barHeight() + 4) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
+      while (lo <= hi) { const mid = (lo + hi) >> 1; if (blocks[mid].getBoundingClientRect().top < barHeight() + 12) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
+      if (blocks[ans]) readOffsets[key] = barHeight()+8-blocks[ans].getBoundingClientRect().top;
       prefs.pos[key] = ans; savePrefs();
     };
     return blocks;
@@ -622,6 +626,163 @@
     return nav;
   }
 
+  const profiles = [
+  [
+    "第一部『名もなき月』",
+    [
+      {
+        "name": "ワイズ",
+        "img": "portraits/wise.webp",
+        "role": "ミラルディア第三王子",
+        "desc": "魔法と学問に通じる。沿岸で起きた異変の調査に赴く。",
+        "pictures": [
+          [
+            "portraits/full/wise.webp",
+            "ワイズ"
+          ],
+          [
+            "portraits/full/wise-tozuki.webp",
+            "ワイズと燈月"
+          ]
+        ]
+      },
+      {
+        "name": "ヤン",
+        "img": "portraits/yan.webp",
+        "role": "牛頭隊隊長",
+        "desc": "巨躯の剣士で、ワイズの護衛を務める友人。物言いは率直で、よく笑う。",
+        "pictures": [
+          [
+            "portraits/full/yan.webp",
+            "ヤン"
+          ]
+        ]
+      },
+      {
+        "name": "レオン",
+        "img": "portraits/leon.webp",
+        "role": "観測官・宮廷書記官補",
+        "desc": "記録と観測を得意とする。現地とワイズの間に立ち、調査の実務を取りまとめる。",
+        "pictures": [
+          [
+            "portraits/full/leon.webp",
+            "レオン"
+          ]
+        ]
+      },
+      {
+        "name": "ジルド",
+        "img": "portraits/jirudo.webp",
+        "role": "バネス辺境伯領の徴税官",
+        "desc": "港や商人の事情に通じ、沿岸の調査でワイズたちと関わる。",
+        "pictures": [
+          [
+            "portraits/full/jirudo.webp",
+            "ジルド"
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "第二部『歩みの先に』",
+    [
+      {
+        "name": "アンジュ",
+        "img": "portraits/ange.webp",
+        "role": "サジュラン侯爵の娘",
+        "desc": "快活で礼儀正しい。館の手配から領内の相談まで、細かいところにも目が届く。",
+        "pictures": [
+          [
+            "portraits/full/ange.webp",
+            "アンジュ"
+          ]
+        ]
+      },
+      {
+        "name": "ジュシオ",
+        "img": "portraits/jushio.webp",
+        "role": "アンジュの弟",
+        "desc": "人懐こく、剣の稽古が好き。村へよく足を運び、住民や職人と一緒に手を動かす。",
+        "pictures": [
+          [
+            "portraits/full/jushio.webp",
+            "ジュシオ"
+          ]
+        ]
+      },
+      {
+        "name": "マサルド・サジュラン",
+        "img": "portraits/masarudo.webp",
+        "role": "サジュラン侯爵",
+        "desc": "アンジュとジュシオの父。侯爵家の当主として領地を治め、ハルシオン帝国の宮廷にも仕える。",
+        "pictures": [
+          [
+            "portraits/full/masarudo.webp",
+            "マサルド・サジュラン"
+          ]
+        ]
+      }
+    ]
+  ],
+  [
+    "招待者非表示",
+    [
+      {
+        "name": "燈月（とおづき）",
+        "img": "portraits/tozuki.webp",
+        "role": "旅の途中で出会う少女",
+        "desc": "長い黒髪の少女。聞き慣れない言葉を一つずつ覚え、自分から人に話しかけるようになる。",
+        "pictures": [
+          [
+            "portraits/full/tozuki.webp",
+            "燈月（とおづき）"
+          ],
+          [
+            "portraits/full/wise-tozuki.webp",
+            "ワイズと燈月"
+          ]
+        ]
+      },
+      {
+        "name": "ミラゴナイト",
+        "img": "portraits/miragonite.webp?v=b033acb4",
+        "role": "ミラルディア王太子",
+        "desc": "ワイズの異母兄。近衛を率いて、異変の調査が進む沿岸へ向かう。",
+        "pictures": [
+          [
+            "portraits/full/miragonite.webp?v=f7a41fdb",
+            "ミラゴナイト"
+          ]
+        ]
+      },
+      {
+        "name": "ウルムリタ",
+        "img": "portraits/ulmurita.webp",
+        "role": "王太子に同行する謎の女性",
+        "desc": "薄布をまとい、王太子の一行とともに集積所へ向かう。",
+        "pictures": [
+          [
+            "portraits/full/ulmurita.webp",
+            "ウルムリタ"
+          ]
+        ]
+      },
+      {
+        "name": "アティア",
+        "img": "portraits/atia.webp",
+        "role": "伝承に名を残す始祖の一人",
+        "desc": "外界から隔てられた地で、その名が語り継がれている。",
+        "pictures": [
+          [
+            "portraits/full/atia.webp",
+            "アティア"
+          ]
+        ]
+      }
+    ]
+  ]
+];
   function afterFirst() {
     const group = el("details",{class:"extras"},el("summary",{text:"人物と三段階地形図"}));
     const dialog = el("dialog",{class:"portrait-view"});
@@ -631,41 +792,15 @@
     group.addEventListener("toggle",()=>{
       if (!group.open || group.children.length > 1) return;
       const pair = el("div",{class:"pair"});
-      for (const c of [
-        {
-                "full": "portraits/full/tozuki.webp",
-                "img": "portraits/tozuki.webp",
-                "name": "燈月（とおづき）",
-                "role": "旅の途中で出会う少女",
-                "desc": "長い黒髪の少女。聞き慣れない言葉を一つずつ覚え、自分から人に話しかけるようになる。"
-        },
-        {
-                "full": "portraits/full/miragonite.webp?v=f7a41fdb",
-                "img": "portraits/miragonite.webp?v=b033acb4",
-                "name": "ミラゴナイト",
-                "role": "ミラルディア王太子",
-                "desc": "ワイズの異母兄。近衛を率いて、異変の調査が進む沿岸へ向かう。"
-        }
-]) {
+      for (const c of profiles[2][1].slice(0,2)) {
         const button = el("button",{type:"button","aria-label":c.name+"の画像を拡大",onclick:()=>{
-          photo.src=c.full; photo.alt=c.name;
+          photo.src=c.pictures[0][0]; photo.alt=c.name;
           dialog.setAttribute("aria-label",c.name);
           dialog.showModal();
         }},el("img",{src:c.img,alt:c.name}));
         pair.append(el("article",{},button,el("h3",{text:c.name}),el("small",{text:c.role}),el("p",{text:c.desc})));
       }
-      const img = el("img",{src:"kaori/terrain.png",alt:"千年前・隔絶中・完全崩壊後の地形図",width:887,height:1774});
-      const zoom = el("button",{type:"button","aria-label":"地形図を拡大","aria-pressed":"false"},img);
-      const frame = el("div",{class:"extras-frame"},zoom);
-      zoom.onclick = e => {
-        const r = img.getBoundingClientRect();
-        const x = e.detail ? (e.clientX-r.left)/r.width : .5;
-        const y = e.detail ? (e.clientY-r.top)/r.height : .5;
-        const big = zoom.classList.toggle("zoomed");
-        zoom.setAttribute("aria-pressed",String(big));
-        zoom.setAttribute("aria-label",big?"地形図を縮小":"地形図を拡大");
-        frame.scrollTo(x*img.width-frame.clientWidth/2,y*img.height-frame.clientHeight/2);
-      };
+      const frame = bookTabs.terrain();
       group.append(pair,el("h3",{text:"千年前・隔絶中・完全崩壊後"}),frame,
         el("button",{class:"fold-end",text:"閉じる",onclick:()=>{
           group.open=false;group.querySelector("summary").focus({preventScroll:true});
@@ -677,9 +812,9 @@
   }
 
   async function showDoc(key, chapter, comparison) {
-    setTab("lib");
     const d = DOCS.find(d => d.key === key);
     if (!d) return showLibrary();
+    setTab(d.novel ? "read" : "lib");
     setToc([]);
     const live = ticket();
     busy();
@@ -718,10 +853,16 @@
       }
       setToc(heads);
       $("ttsbtn").hidden = !d.novel;
+      if (d.novel) lastDraft = d.shelf === "本文" ? null : {key:d.key, comparison};
+      if (d.shelf === "本文") { prefs.lastBook = d.key; savePrefs(); }
+      syncBar();
       const blocks = trackPosition(d.key, box);
       const target = chapter ? heads.find(([n]) => n === chapter) : null;
       if (target) $(target[1]).scrollIntoView();
-      else if (prefs.pos[d.key] && blocks[prefs.pos[d.key]]) blocks[prefs.pos[d.key]].scrollIntoView();
+      else if (blocks[prefs.pos[d.key]] && (prefs.pos[d.key] || readOffsets[d.key] != null)) {
+        const y = blocks[prefs.pos[d.key]].getBoundingClientRect().top + scrollY;
+        scrollTo(0, y - barHeight() - 8 + (readOffsets[d.key] || 0));
+      }
       else scrollTo(0, 0);
       syncChapterButtons();
     } catch (e) { fail(e, live); }
@@ -926,7 +1067,16 @@
     try {
       p = Object.fromEntries(location.hash.slice(1).split("&").filter(Boolean).map(s => { const i = s.indexOf("="); return i < 0 ? [s, ""] : [s.slice(0, i), decodeURIComponent(s.slice(i + 1))]; }));
     } catch (e) { p = {}; }
-    if ("doc" in p) showDoc(p.doc, restorePosition === true ? undefined : p.ch, p.compare);
+    if (["people","map","scenes"].includes(location.hash.slice(1))) {
+      routeSeq++;
+      const kind = location.hash.slice(1);
+      setTab(kind); view().replaceChildren(bookTabs.panel(kind,profiles));
+      syncBar();scrollTo(0,0);
+    } else if ("read" in p) {
+      const last = DOCS.find(d=>d.shelf==="本文" && d.key===prefs.lastBook);
+      if (lastDraft) showDoc(lastDraft.key, undefined, lastDraft.comparison);
+      else showDoc(last?.key || "part1");
+    } else if ("doc" in p) showDoc(p.doc, restorePosition === true ? undefined : p.ch, p.compare);
     else if ("issue" in p && /^[1-9]\d{0,5}$/.test(p.issue)) showIssue(Number(p.issue));
     else if ("meeting" in p) showMeeting(p.meeting === "all");
     else if ("invite" in p) showInvite();
@@ -963,7 +1113,7 @@
   }
   function gate(message) {
     showGateDestination();
-    $("gate").hidden = false; view().hidden = true; $("tools").hidden = true;
+    $("tabs").hidden = true; $("gate").hidden = false; view().hidden = true; $("tools").hidden = true;
     const saved = !!load(VAULT);
     $("setup").hidden = saved; $("unlock").hidden = !saved;
     $("keymgmt").hidden = !saved; $("keymgmt").open = false;
@@ -973,7 +1123,7 @@
   }
   function opened() {
     unlocked = true; clearTimeout(autoTimer); stopPassWatch();
-    $("gate").hidden = true; view().hidden = false; $("tools").hidden = false; syncBar();
+    $("tabs").hidden = false; $("gate").hidden = true; view().hidden = false; $("tools").hidden = false; syncBar();
     $("token").value = ""; $("newpass").value = ""; $("pass").value = "";
     route();
   }
