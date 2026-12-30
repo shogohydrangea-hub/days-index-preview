@@ -105,7 +105,9 @@
   function closeToc() { $("tocpanel").hidden = true; $("tocbtn").setAttribute("aria-expanded", "false"); }
   function toggleToc() {
     if (!$("tocpanel").hidden) return closeToc();
-    $("tocpanel").replaceChildren(shelf());
+    const list=shelf();
+    bookTabs.picker(list,volumes().slice(0,lastOpen()+1).map(v=>v.title),currentPart(),document.body.dataset.tab,closeToc);
+    $("tocpanel").replaceChildren(list);
     $("tocpanel").hidden = false; $("tocbtn").setAttribute("aria-expanded", "true");
   }
   let updateChapterButtons = null;
@@ -164,10 +166,12 @@
   }
   function showShelf() {
     leave(); setTab("read"); $("tocbtn").hidden = true;
+    bookTabs.context(null,currentPart());
     const list = shelf();
     const n = prefs.lastPart ?? 0;
     if (n <= lastOpen() && (prefs.lastPart != null || prefs.pos))
       list.prepend(el("button",{type:"button",class:"resume",text:"続きから読む",onclick:()=>visit(n)}));
+    else list.prepend(el("button",{type:"button",class:"resume",text:"第一部を読む",onclick:()=>visit(0,0)}));
     $("view").replaceChildren(el("h1",{class:"books-title",text:"目次"}),list);
     syncBar(); scrollTo(0,0);
   }
@@ -177,6 +181,7 @@
   }
   function showRead(n, chapter) {
     leave(); active = n; setTab("read"); $("tocbtn").hidden = false;
+    selectPart(n);
     const box = renderText(lines(n));
     const headings = heads.map(([,id])=>box.querySelector("#"+id));
     const navigation = chapterNavigation(headings);
@@ -221,11 +226,16 @@
     });
     return group;
   }
-  const currentPart=()=>Math.min(lastOpen(),prefs.lastPart ?? 0);
+  const currentPart=()=>{
+    const m=/^#(?:people|map|scenes)-(\d+)$/.exec(location.hash);
+    return m && +m[1]<=lastOpen() ? +m[1] : Math.min(lastOpen(),prefs.lastPart ?? 0);
+  };
+  function selectPart(n) { bookTabs.context(volumes()[n].title,n,"#volume-"+n); }
   function showPeople() {
     leave(); setTab("people"); $("tocbtn").hidden = true;
     const cast = el("div",{class:"cast"});
     const n=currentPart(), parts=volumes(), v=parts[n];
+    selectPart(n);
     let chars=v.chars || [];
     if(n===1 || n===2) {
       const pool=[...chars,...parts.slice(0,n).flatMap(part=>part.chars || [])];
@@ -244,10 +254,10 @@
     if (!book || !unlocked) return;
     const match = /^#volume-(\d+)$/.exec(location.hash);
     if (match && +match[1] <= lastOpen()) showRead(+match[1]);
-    else if (location.hash === "#people") showPeople();
-    else if (location.hash === "#map" || location.hash === "#scenes") {
-      const kind = location.hash.slice(1);
-      leave(); setTab(kind); $("tocbtn").hidden=true;
+    else if (/^#people(?:-\d+)?$/.test(location.hash)) showPeople();
+    else if (/^#(?:map|scenes)(?:-\d+)?$/.test(location.hash)) {
+      const kind = location.hash.slice(1).split("-")[0];
+      leave(); setTab(kind); selectPart(currentPart());
       $("view").replaceChildren(bookTabs.panel(kind,currentPart()));
       syncBar(); scrollTo(0,0);
     } else if (location.hash === "#read") resume();
@@ -262,6 +272,7 @@
   }
   function lock(which, message) {
     leave();
+    bookTabs.context(null); $("tocbtn").hidden=true;
     gen++; book = null; unlocked = false; pendingKey = null; blocks = []; heads = []; clearTimeout(posTimer);
     for (const i of ["newpin", "newpin2", "pin"]) $(i).value = "";
     $("view").replaceChildren(); $("tocpanel").replaceChildren(); closeToc(); $("banner").hidden = true;

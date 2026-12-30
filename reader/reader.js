@@ -350,6 +350,7 @@
   function setToc(heads,book=null) {
     $("tocpanel").replaceChildren();
     tocBook=book;
+    bookTabs.context(book ? titleOf(book) : null,book ? books.indexOf(book) : undefined,book ? "#doc="+book.key : "#read");
     tocHeads = heads || [];
     $("tocbtn").hidden = !book && tocHeads.length < 2;
     closeToc();
@@ -359,7 +360,13 @@
     if (!$("tocpanel").hidden) return closeToc();
     const grid = el("div", { class: "toc-grid" });
     for (const [name, id] of tocHeads) grid.append(el("a", { href: "#", text: name, onclick: e => { e.preventDefault(); closeToc(); const h = $(id); if (h) h.scrollIntoView(); } }));
-    $("tocpanel").replaceChildren(tocBook ? novelShelf(tocBook) : grid);
+    if(tocBook) {
+      const kind=$("tabs").querySelector("[aria-current]")?.dataset.tab;
+      const list=novelShelf(kind==="read"?tocBook:null);
+      list.querySelector(".resume")?.remove();
+      bookTabs.picker(list,books.map(titleOf),books.indexOf(tocBook),kind,closeToc);
+      $("tocpanel").replaceChildren(list);
+    } else $("tocpanel").replaceChildren(grid);
     $("tocpanel").scrollTop=0;
     $("tocpanel").hidden = false; $("tocbtn").setAttribute("aria-expanded", "true");
   }
@@ -405,6 +412,7 @@
   }
   function showLibrary() {
     setTab("lib"); current = null; routeSeq++;
+    bookTabs.context(null,Math.max(0,books.findIndex(d=>d.key===prefs.lastBook)));
     const v = view(); v.replaceChildren(el("h1", {class:"books-title",text:"目次"}),novelShelf());
     for (const shelf of ["常設資料", "検討中", "編集会議"]) {
       v.append(el("h2", { class: "shelf-title", text: shelf }));
@@ -1102,11 +1110,14 @@
     try {
       p = Object.fromEntries(location.hash.slice(1).split("&").filter(Boolean).map(s => { const i = s.indexOf("="); return i < 0 ? [s, ""] : [s.slice(0, i), decodeURIComponent(s.slice(i + 1))]; }));
     } catch (e) { p = {}; }
-    if (["people","map","scenes"].includes(location.hash.slice(1))) {
+    const resource=/^#(people|map|scenes)(?:-([012]))?$/.exec(location.hash);
+    if (resource) {
       routeSeq++;
-      const kind = location.hash.slice(1);
+      const kind = resource[1];
       setTab(kind);
-      const part=lastDraft ? 2 : Math.max(0,books.findIndex(d=>d.key===prefs.lastBook));
+      const part=resource[2]!=null ? +resource[2] : lastDraft ? 2 : Math.max(0,books.findIndex(d=>d.key===prefs.lastBook));
+      setToc([],books[part]);
+      if(lastDraft && part===2 && resource[2]==null) $("tabs").querySelector('[data-tab="read"]').href="#read";
       if(kind==="people") {
         const trio=[...profiles[0][1].slice(0,2),profiles[2][1][0]];
         const visible=[profiles[0][1], [...trio,profiles[2][1][1],...profiles[1][1]], trio][part];

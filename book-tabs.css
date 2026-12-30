@@ -26,3 +26,20 @@ body:has(.book-picture[open]) { overflow:hidden; }
 @media(min-width:45rem){.book-cast{grid-template-columns:repeat(4,minmax(0,1fr));}}
 @media(max-width:48rem){.tabs.book-tabs a{padding:.34rem .44rem;font-size:.86rem}}
 @media(max-width:23rem){.tabs.book-tabs a{padding:.32rem .25rem;font-size:.8rem}}
+
+.tabs.book-tabs a[aria-disabled=true] { opacity:.46; cursor:default; }
+.bar-in .tools #tocbtn.part-title { font: .92rem/1.4 var(--heading); color:var(--moon); background:transparent; border:0; padding:.35rem .55rem; min-height:38px; }
+.part-picker {display:flex; align-items:center; gap:.35rem; flex-wrap:wrap; padding:.25rem 0 .7rem; border-bottom:1px solid #ffffff24;}
+.part-picker strong {width:100%; font-size:.88rem; color:var(--mist);}
+.part-picker button {min-height:42px; padding:.4rem .65rem; font-size:.9rem;}
+.part-picker button:last-child {margin-left:auto;}
+.part-picker button[aria-pressed=true] {background:var(--moon);color:var(--night)}
+.part-picker button:disabled {opacity:.4}
+.part-caption {display:block; margin: .85rem .45rem 0; font-size:.9rem; color:var(--brass);}
+.tocpanel {overscroll-behavior:contain;}
+@media(max-width:47.99rem){
+  .bar-in:has(#tocbtn.part-title:not([hidden]))::after {display:none}
+  .bar-in .tools #tocbtn.part-title:not([hidden]) {order:2;flex:0 0 100%;border-block:1px solid #ffffff16;border-radius:0;}
+}
+
+.part-picker {position:sticky;top:0;background:var(--card);z-index:1;}
