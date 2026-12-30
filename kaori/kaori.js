@@ -154,7 +154,11 @@
       lines(i).split("\n").filter(l=>CHAPTER.test(l)).forEach((t,j)=>{
         list.append(el("button", {text:t.trim(),onclick:()=>visit(i,j)}));
       });
-      group.append(list); box.append(group);
+      const canResume = prefs.lastPart === i || prefs[positionKey(i)] > 0 || prefs[positionKey(i)+"Offset"] != null;
+      const actions = el("div",{class:"part-actions"},
+        el("button",{type:"button",text:"最初から",onclick:()=>visit(i,0)}),
+        el("button",{type:"button",text:"続きから",disabled:canResume?null:"",onclick:()=>visit(i)}));
+      group.append(actions,list); box.append(group);
     });
     return box;
   }

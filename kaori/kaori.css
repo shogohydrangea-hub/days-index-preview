@@ -202,3 +202,7 @@ body.photo-open { overflow: hidden; }
 .extras .profile p { margin:.4rem 0 0; font-size:.9rem; }
 .fold-end { display:block; margin:1rem auto; min-height:44px; }
 .extras + .next-book { padding-top:1.5rem; }
+.part-actions { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; margin:0 .35rem .7rem; }
+.part-actions button { min-height:44px; border-radius:2rem; color:var(--moon); font-size:.94rem; }
+.part-actions button:last-child:not(:disabled) { background:var(--moon); color:var(--night); }
+.part-actions button:disabled { opacity:.45; cursor:default; }
