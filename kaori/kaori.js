@@ -272,13 +272,14 @@
   }
   function lock(which, message) {
     leave();
-    bookTabs.context(null); $("tocbtn").hidden=true;
+    bookTabs.maps.clear(); bookTabs.context(null); $("tocbtn").hidden=true;
     gen++; book = null; unlocked = false; pendingKey = null; blocks = []; heads = []; clearTimeout(posTimer);
     for (const i of ["newpin", "newpin2", "pin"]) $(i).value = "";
     $("view").replaceChildren(); $("tocpanel").replaceChildren(); closeToc(); $("banner").hidden = true;
     gate(which || (load(VAULT) ? "unlock" : "none"), message);
   }
   function opened(note) {
+    volumes().forEach((v, i) => { if (i > 0 && v.maps?.length) bookTabs.maps.set(i, () => v.maps); });
     $("banner").textContent = note || ""; $("banner").hidden = !note;
     $("gate").hidden = true; $("view").hidden = false; $("tabs").hidden = false; $("tools").hidden = false;
     for (const i of ["newpin", "newpin2", "pin"]) $(i).value = "";

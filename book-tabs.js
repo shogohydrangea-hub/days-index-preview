@@ -50,9 +50,21 @@
     button.append(img); button.onclick=()=>enlarge(pictures);
     return button;
   }
+  // 第二部以降の地図は公開側に置かず、各ページが解錠後に渡す。maps.set(部, () => [{title, src}] か、その Promise)
+  const maps = new Map();
+  const has = (kind, part) => !(part > 0) || (kind === "map" && maps.has(part));
+  function supplied(part) {
+    const box = node("div"), wait = node("p", "読み込んでいます…");
+    box.append(wait);
+    Promise.resolve().then(maps.get(part)).then(list => {
+      box.replaceChildren(...list.flatMap(({title, src}) => [node("h2", title), picture(src, title)]));
+    }).catch(() => { wait.textContent = "地図を読み込めませんでした。少し待って、もう一度開いてください。"; });
+    return box;
+  }
   function panel(kind, part=0) {
     const box=node("section","","book-panel");
     box.append(node("h1", {map:"地図",scenes:"風景",people:"登場人物"}[kind]));
+    if(part>0 && has(kind,part)) { box.append(supplied(part)); return box; }
     if(part>0) {
       box.append(node("p",["第一部","第二部","第三部"][part]+"の"+box.firstChild.textContent+"はまだ登録されていません。"));
       return box;
@@ -94,7 +106,7 @@
     if(title) trigger.hidden=false;
     for(const link of tabs.querySelectorAll("a")) {
       const kind=link.dataset.tab;
-      const empty=n>0 && (kind==="map" || kind==="scenes");
+      const empty=(kind==="map" || kind==="scenes") && !has(kind,n);
       if(empty) {
         link.removeAttribute("href"); link.setAttribute("aria-disabled","true");
         link.title="この部にはまだ登録されていません";
@@ -112,7 +124,7 @@
       titles.forEach((title,i)=>{
         const b=node("button",title.split("　")[0]);
         if(i===n) b.setAttribute("aria-pressed","true");
-        b.disabled=["map","scenes"].includes(kind) && i>0;
+        b.disabled=["map","scenes"].includes(kind) && !has(kind,i);
         b.onclick=()=>{
           if(kind==="read") {
             list.querySelectorAll("details").forEach((group,j)=>group.open=i===j);
@@ -133,5 +145,5 @@
   document.addEventListener("click",e=>{
     if(!menu.hidden && !menu.contains(e.target) && !trigger.contains(e.target)) trigger.click();
   },true);
-  window.bookTabs={context,picker,panel,roster,terrain:()=>picture("kaori/terrain.png","千年前・隔絶中・完全崩壊後の地形図")};
+  window.bookTabs={maps,context,picker,panel,roster,terrain:()=>picture("kaori/terrain.png","千年前・隔絶中・完全崩壊後の地形図")};
 })();

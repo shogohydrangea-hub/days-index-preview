@@ -112,6 +112,20 @@
     const g = gen;
     return keep("doc:" + d.key, await gh("/contents/" + enc(d.path), true), g);
   }
+  // 第二部以降の地図は非公開側の maps/ から読む（公開側に画像を置かない）
+  async function getMaps(part) {
+    const key = "maps:" + part;
+    if (cache.has(key)) return cache.get(key);
+    const g = gen;
+    const list = JSON.parse(await gh("/contents/maps/maps.json", true)).filter(m => m.part === part);
+    const out = await Promise.all(list.map(async m => {
+      const f = await gh("/contents/" + enc("maps/" + m.file));
+      if (f.encoding !== "base64" || !f.content) throw new Error("地図を読めませんでした。");
+      return { title: m.title, src: "data:image/webp;base64," + f.content.replace(/\s/g, "") };
+    }));
+    return keep(key, out, g);
+  }
+  bookTabs.maps.set(1, () => getMaps(2));
   // 検討中の試作だけ、閲覧版・保存履歴・初版との違いに色を付ける。版はコミットの識別子で覚える（本文は保存しない）。
   const SHA = /^[0-9a-f]{40}$/;
   const SAVED_MODES = Array.from({ length: 5 }, (_, i) => "saved" + (i + 1));
