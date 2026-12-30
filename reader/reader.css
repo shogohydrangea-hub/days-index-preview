@@ -212,3 +212,20 @@ body:has(#tools:not([hidden])):has(.diff-nav:not([hidden]) .diff-fold:not([hidde
 .invite .strong { border-color: #d8bf82; background: #d8bf82; color: #14262f; font-weight: 700; }
 .invite h2 { margin: 2rem 0 .3rem; font-size: 1.2rem; }
 .invite p { margin: 0; }
+
+.artlinks { display:flex; align-items:center; gap:.12rem; font-size:.9rem; }
+.artlinks a { color:var(--moon); text-decoration:none; padding:.5rem .42rem; border-radius:.5rem; }
+.artlinks a:hover,.artlinks a:focus-visible { background:var(--card); }
+.bar-in:has(.tools[hidden]) .artlinks { display:none; }
+@media(max-width:48rem) {
+  .bar-in { column-gap:.35rem; row-gap:.1rem; padding-block:.25rem; }
+  .artlinks { margin-left:auto; }
+  .artlinks a,.tabs a { font-size:.84rem; padding:.52rem .28rem; white-space:nowrap; }
+  .bar-in .brand { font-size:1rem; }
+  .bar-in .tools { flex-basis:100%; gap:.25rem; }
+}
+@media(max-width:23rem) {
+  .bar-in .tabs a,.artlinks a { font-size:.78rem; padding-inline:.14rem; }
+  .bar-in .tabs,.bar-in .artlinks { gap:.05rem; }
+  .bar-in .tools button { font-size:.82rem; padding-inline:.35rem; }
+}

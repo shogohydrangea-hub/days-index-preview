@@ -1,4 +1,4 @@
-// かおり用『名もなき月』のページ（#17）。
+// 招待者用DAYSのページ（#17）。
 // 招待リンクの # に入った鍵で配布データ（data.bin）を開く。鍵は数字5桁の合言葉で暗号化して、この端末にだけ保存する。
 // 取得した中身はメモリにだけ置き、文字（textContent）だけで描画する。保存するのは、暗号化した鍵・読み位置・文字の大きさだけ。
 "use strict";
@@ -77,20 +77,34 @@
     blocks = [...box.children];
     return box;
   }
+  let active = -1;
+  const volumes = () => [{...book, title:"第一部　名もなき月"}, ...(book.more || [])];
+  const lastOpen = () => Math.min(prefs.openThrough || 0, volumes().length - 1);
+  const positionKey = n => n === 0 ? "pos" : "pos" + (n + 1);
+  const lines = n => volumes()[n].text.replace(/^##? /gm, "");
   function savePos() {
+    if (!blocks.length || active < 0) return;
     let lo = 0, hi = blocks.length - 1, ans = 0;
-    while (lo <= hi) { const m = (lo + hi) >> 1; if (blocks[m].getBoundingClientRect().top < barHeight() + 4) { ans = m; lo = m + 1; } else hi = m - 1; }
-    prefs.pos = ans; savePrefs();
+    const edge = barHeight() + 12;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (blocks[m].getBoundingClientRect().top < edge) { ans = m; lo = m + 1; } else hi = m - 1; }
+    prefs[positionKey(active)] = ans;
+    prefs.lastPart = active;
+    savePrefs();
   }
-  addEventListener("scroll", () => { if (location.hash === "#people" || !blocks.length) return; clearTimeout(posTimer); posTimer = setTimeout(savePos, 400); }, { passive: true });
+  function leave() {
+    clearTimeout(posTimer); savePos(); active = -1; blocks = []; heads = []; updateChapterButtons = null;
+    closeToc(); $("tocpanel").replaceChildren();
+  }
+  addEventListener("scroll", () => { if (!blocks.length) return; clearTimeout(posTimer); posTimer = setTimeout(savePos, 300); }, { passive:true });
+  addEventListener("pagehide", savePos);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) savePos(); });
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
   function setTab(name) { document.body.dataset.tab = name; for (const a of document.querySelectorAll(".tabs a")) a.dataset.tab === name ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); }
   function closeToc() { $("tocpanel").hidden = true; $("tocbtn").setAttribute("aria-expanded", "false"); }
   function toggleToc() {
     if (!$("tocpanel").hidden) return closeToc();
-    const grid = el("div", { class: "toc-grid" });
-    for (const [name, id] of heads) grid.append(el("a", { href: "#", text: name, onclick: e => { e.preventDefault(); closeToc(); if (location.hash === "#people") { location.hash = "#read"; setTimeout(() => $(id) && $(id).scrollIntoView(), 50); } else $(id).scrollIntoView(); } }));
-    $("tocpanel").replaceChildren(grid);
+    $("tocpanel").replaceChildren(shelf(true));
     $("tocpanel").hidden = false; $("tocbtn").setAttribute("aria-expanded", "true");
   }
   let updateChapterButtons = null;
@@ -125,27 +139,72 @@
     return nav;
   }
 
-  function showRead() {
-    setTab("read"); closeToc(); $("tocbtn").hidden = false;
-    const box = renderText(book.text);
-    const navigation = chapterNavigation(heads.map(([, id]) => box.querySelector("#" + id)));
+  function visit(n, chapter) {
+    if (!unlocked || n < 0 || n > lastOpen()) return;
+    const dest = "#volume-" + n;
+    if (location.hash !== dest) history.pushState(null, "", dest);
+    showRead(n, chapter);
+  }
+  function shelf(compact = false) {
+    const box = el("section", { class:"shelf" });
+    const n = prefs.lastPart ?? 0;
+    if (!compact && n <= lastOpen() && (prefs.pos || prefs.lastPart != null))
+      box.append(el("button", { class:"resume", text:"続きから読む", onclick:()=>visit(n) }));
+    volumes().slice(0, lastOpen()+1).forEach((v,i) => {
+      const group = el("details", {open:compact && i === active ? "" : null}, el("summary", {text:v.title}));
+      const list = el("div", {class:"chapter-list"});
+      lines(i).split("\n").filter(l=>CHAPTER.test(l)).forEach((t,j)=>{
+        list.append(el("button", {text:t.trim(),onclick:()=>visit(i,j)}));
+      });
+      group.append(list); box.append(group);
+    });
+    return box;
+  }
+  function showShelf() {
+    leave(); setTab("read"); $("tocbtn").hidden = true;
+    $("view").replaceChildren(el("h1", {class:"books-title", text:"目次"}), shelf());
+    scrollTo(0,0); syncBar();
+  }
+  function showRead(n, chapter) {
+    leave(); active = n; setTab("read"); $("tocbtn").hidden = false;
+    const box = renderText(lines(n));
+    const headings = heads.map(([,id])=>box.querySelector("#"+id));
+    const navigation = chapterNavigation(headings);
+    const next = volumes()[n+1];
+    if (next) box.append(el("div",{class:"next-book"},el("button",{text:next.title.split("　")[0]+"を開く",onclick:()=>{
+      prefs.openThrough = Math.max(lastOpen(), n+1);
+      if (!savePrefs()) { $("banner").hidden=false; $("banner").textContent="この端末には保存できません。"; }
+      visit(n+1,0);
+    }})));
     $("view").replaceChildren(box, ...(navigation ? [navigation] : []));
-    if (prefs.pos && blocks[prefs.pos]) blocks[prefs.pos].scrollIntoView(); else scrollTo(0, 0);
-    syncChapterButtons();
+    syncBar();
+    const target = chapter == null ? blocks[prefs[positionKey(n)]] : headings[chapter];
+    if (target) target.scrollIntoView(); else scrollTo(0,0);
+    savePos(); syncChapterButtons();
   }
   function showPeople() {
-    setTab("people"); closeToc(); $("tocbtn").hidden = true; blocks = [];
-    // 体裁は公開側の登場人物ページ（characters.html）に合わせる
-    const list = el("div", { class: "roster" });
-    for (const c of book.chars) {
-      const img = el("img", { alt: c.name, loading: "lazy" });
-      if (/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(c.img)) img.src = c.img;
-      list.append(el("article", { class: "person" }, el("button", { type: "button", class: "portrait", "aria-label": c.name + "の画像を拡大" }, img), el("div", { class: "profile" }, el("h3", { text: c.name }), el("span", { class: "role", text: c.role }), el("p", { text: c.desc }))));
+    leave(); setTab("people"); $("tocbtn").hidden = true;
+    const cast = el("div",{class:"cast"});
+    for (const v of volumes().slice(0,lastOpen()+1)) {
+      if (!v.chars?.length) continue;
+      const list = el("div", {class:"roster"});
+      for (const c of v.chars) {
+        const img = el("img", { alt:c.name, loading:"lazy" });
+        if (/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(c.img)) img.src = c.img;
+        list.append(el("article",{class:"person"},el("button",{type:"button",class:"portrait","aria-label":c.name+"の画像を拡大"},img),el("div",{class:"profile"},el("h3",{text:c.name}),el("span",{class:"role",text:c.role}),el("p",{text:c.desc}))));
+      }
+      cast.append(el("h2",{text:v.title}),list);
     }
-    $("view").replaceChildren(el("header", { class: "cast-head" }, el("h1", { text: "登場人物" })), el("div", { class: "cast" }, el("h2", { text: "第一部『名もなき月』" }), list, el("p", { class: "note", text: "読み進めると、登場人物が増えていきます。" })));
-    scrollTo(0, 0);
+    $("view").replaceChildren(el("header",{class:"cast-head"},el("h1",{text:"登場人物"})),cast);
+    scrollTo(0,0); syncBar();
   }
-  function route() { if (!book || !unlocked) return; location.hash === "#people" ? showPeople() : showRead(); }
+  function route() {
+    if (!book || !unlocked) return;
+    const match = /^#volume-(\d+)$/.exec(location.hash);
+    if (match && +match[1] <= lastOpen()) showRead(+match[1]);
+    else if (location.hash === "#people") showPeople();
+    else showShelf();
+  }
 
   // ---- 開く ----
   function gate(which, message) {
@@ -154,6 +213,7 @@
     $("msg").textContent = message || "";
   }
   function lock(which, message) {
+    leave();
     gen++; book = null; unlocked = false; pendingKey = null; blocks = []; heads = []; clearTimeout(posTimer);
     for (const i of ["newpin", "newpin2", "pin"]) $(i).value = "";
     $("view").replaceChildren(); $("tocpanel").replaceChildren(); closeToc(); $("banner").hidden = true;
@@ -163,7 +223,8 @@
     $("banner").textContent = note || ""; $("banner").hidden = !note;
     $("gate").hidden = true; $("view").hidden = false; $("tabs").hidden = false; $("tools").hidden = false;
     for (const i of ["newpin", "newpin2", "pin"]) $(i).value = "";
-    syncBar(); route();
+    history.replaceState(null, "", location.pathname + "#read");
+    syncBar(); showShelf();
   }
   let pendingKey = null, busy = false;
   async function guarded(form, job) {

@@ -182,3 +182,20 @@ body.photo-open { overflow: hidden; }
   .tabs a { font-size: .85rem; padding-inline: .37rem; }
   .tools button:not(#lock) { padding-inline: .38rem; font-size: .84rem; }
 }
+
+.books-title { text-align:center; font: 1.35rem var(--heading); letter-spacing:.24em; margin:2.4rem 0 1.4rem; }
+.shelf { max-width:36rem; margin:auto; }
+.shelf details { border-bottom:1px solid #b9a47155; }
+.shelf summary { font-family:var(--heading); cursor:pointer; padding:1.15rem .55rem; color:var(--moon); }
+.shelf summary::marker { color:var(--brass); font-size:.75em; }
+.shelf .resume,.next-book button { display:block; margin:1rem auto 2rem; min-height:46px; padding:.65rem 2rem; color:var(--night); background:var(--moon); border-radius:2rem; }
+.next-book { padding:3.5rem 0 6rem; }
+.chapter-list { display:grid; gap:.2rem; padding-bottom:1rem; }
+.chapter-list button { text-align:left; color:var(--mist); background:transparent; border:0; border-radius:.4rem; padding:.65rem .8rem; min-height:44px; font:1rem var(--heading); }
+.chapter-list button:hover,.chapter-list button:focus-visible { background:#ffffff10; color:var(--moon); }
+@media(max-width:22rem) {
+  .bar-in { column-gap:.2rem; }
+  .bar-in .guest-mark { display:none; }
+  .tabs a { font-size:.8rem; padding-inline:.25rem; }
+  .bar-in .tools button:not(#lock) { padding-inline:.28rem; font-size:.8rem; }
+}
