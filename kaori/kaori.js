@@ -158,6 +158,15 @@
     });
     return box;
   }
+  function showShelf() {
+    leave(); setTab("read"); $("tocbtn").hidden = true;
+    const list = shelf();
+    const n = prefs.lastPart ?? 0;
+    if (n <= lastOpen() && (prefs.lastPart != null || prefs.pos))
+      list.prepend(el("button",{type:"button",class:"resume",text:"続きから読む",onclick:()=>visit(n)}));
+    $("view").replaceChildren(el("h1",{class:"books-title",text:"目次"}),list);
+    syncBar(); scrollTo(0,0);
+  }
   function resume() {
     const n = Math.min(prefs.lastPart ?? 0,lastOpen());
     showRead(n, prefs.lastPart == null && !prefs.pos ? 0 : undefined);
@@ -231,7 +240,8 @@
       leave(); setTab(kind); $("tocbtn").hidden=true;
       $("view").replaceChildren(bookTabs.panel(kind));
       syncBar(); scrollTo(0,0);
-    } else resume();
+    } else if (location.hash === "#read") resume();
+    else showShelf();
   }
 
   // ---- 開く ----
@@ -251,8 +261,8 @@
     $("banner").textContent = note || ""; $("banner").hidden = !note;
     $("gate").hidden = true; $("view").hidden = false; $("tabs").hidden = false; $("tools").hidden = false;
     for (const i of ["newpin", "newpin2", "pin"]) $(i).value = "";
-    history.replaceState(null, "", location.pathname + "#read");
-    syncBar(); resume();
+    history.replaceState(null, "", location.pathname + "#books");
+    showShelf();
   }
   let pendingKey = null, busy = false;
   async function guarded(form, job) {
