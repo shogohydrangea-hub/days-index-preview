@@ -52,7 +52,19 @@
   }
   // 第二部以降の地図は公開側に置かず、各ページが解錠後に渡す。maps.set(部, () => [{title, src}] か、その Promise)
   const maps = new Map();
-  const has = (kind, part) => !(part > 0) || (kind === "map" && maps.has(part));
+  const scenes = new Map([
+    [0, [
+      ["vuana", "港町ヴアナ", "ミラルディア王国・バネス辺境伯領"],
+      ["banes-village", "三つ子岩の入江の村", "ミラルディア王国・バネス辺境伯領"],
+    ]],
+    [1, [
+      ["nelsa", "港町ネルサ", "ハルシオン帝国"],
+      ["roadside", "街道の木陰", "ハルシオン帝国"],
+      ["river-hill", "丘から望む川", "サジュラン侯爵領"],
+      ["moonless-garden", "月のない庭", "帝都ハルシオン"],
+    ]],
+  ]);
+  const has = (kind, part) => !(part > 0) || (kind === "map" && maps.has(part)) || (kind === "scenes" && scenes.has(part));
   function supplied(part) {
     const box = node("div"), wait = node("p", "読み込んでいます…");
     box.append(wait);
@@ -64,16 +76,18 @@
   function panel(kind, part=0) {
     const box=node("section","","book-panel");
     box.append(node("h1", {map:"地図",scenes:"風景",people:"登場人物"}[kind]));
-    if(part>0 && has(kind,part)) { box.append(supplied(part)); return box; }
+    if(kind==="scenes" && scenes.has(part)) {
+      for(const [file,title,place] of scenes.get(part))
+        box.append(node("h2",title),picture("landscapes/"+file+".webp",title),node("p",place));
+      return box;
+    }
+    if(part>0 && kind==="map" && has(kind,part)) { box.append(supplied(part)); return box; }
     if(part>0) {
       box.append(node("p",["第一部","第二部","第三部"][part]+"の"+box.firstChild.textContent+"はまだ登録されていません。"));
       return box;
     }
     if(kind==="map") {
       box.append(node("h2","バネス周辺"),picture("kaori/banes-map.webp?v=2","バネス周辺の地図"));
-    } else if(kind==="scenes") {
-      for(const [file,title] of [["vuana","港町ヴアナ"],["banes-village","三つ子岩の入江の村"]])
-        box.append(node("h2",title),picture("landscapes/"+file+".webp",title),node("p","ミラルディア王国・バネス辺境伯領"));
     }
     return box;
   }
