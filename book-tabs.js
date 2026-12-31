@@ -56,6 +56,7 @@
     [0, [
       ["vuana", "港町ヴアナ", "ミラルディア王国・バネス辺境伯領"],
       ["banes-village", "三つ子岩の入江の村", "ミラルディア王国・バネス辺境伯領"],
+      ["rainy-shore", "雨の浜", "ミラルディア王国・バネス辺境伯領", "png"],
     ]],
     [1, [
       ["nelsa", "港町ネルサ", "ハルシオン帝国"],
@@ -77,8 +78,8 @@
     const box=node("section","","book-panel");
     box.append(node("h1", {map:"地図",scenes:"風景",people:"登場人物"}[kind]));
     if(kind==="scenes" && scenes.has(part)) {
-      for(const [file,title,place] of scenes.get(part))
-        box.append(node("h2",title),picture("landscapes/"+file+".webp",title),node("p",place));
+      for(const [file,title,place,ext="webp"] of scenes.get(part))
+        box.append(node("h2",title),picture("landscapes/"+file+"."+ext,title),node("p",place));
       return box;
     }
     if(part>0 && kind==="map" && has(kind,part)) { box.append(supplied(part)); return box; }
