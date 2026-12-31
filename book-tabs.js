@@ -138,5 +138,5 @@
   document.addEventListener("click",e=>{
     if(!menu.hidden && !menu.contains(e.target) && !trigger.contains(e.target)) trigger.click();
   },true);
-  window.bookTabs={maps,context,chapters,panel,roster,terrain:()=>picture("kaori/terrain.webp?v=2","千年前・隔絶中・完全崩壊後の地形図")};
+  window.bookTabs={maps,context,chapters,panel,roster,terrain:()=>picture("kaori/terrain.webp?v=3","千年前・隔絶中・完全崩壊後の地形図")};
 })();
