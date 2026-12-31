@@ -70,7 +70,7 @@
       return box;
     }
     if(kind==="map") {
-      box.append(node("h2","バネス周辺"),picture("kaori/banes-map.webp","バネス周辺の地図"));
+      box.append(node("h2","バネス周辺"),picture("kaori/banes-map.webp?v=2","バネス周辺の地図"));
     } else if(kind==="scenes") {
       for(const [file,title] of [["vuana","港町ヴアナ"],["banes-village","三つ子岩の入江の村"]])
         box.append(node("h2",title),picture("landscapes/"+file+".webp",title),node("p","ミラルディア王国・バネス辺境伯領"));
@@ -138,5 +138,5 @@
   document.addEventListener("click",e=>{
     if(!menu.hidden && !menu.contains(e.target) && !trigger.contains(e.target)) trigger.click();
   },true);
-  window.bookTabs={maps,context,chapters,panel,roster,terrain:()=>picture("kaori/terrain.png","千年前・隔絶中・完全崩壊後の地形図")};
+  window.bookTabs={maps,context,chapters,panel,roster,terrain:()=>picture("kaori/terrain.webp?v=2","千年前・隔絶中・完全崩壊後の地形図")};
 })();
