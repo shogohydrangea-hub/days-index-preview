@@ -57,7 +57,7 @@
       ["vuana-tavern", "ヴアナの酒場", "ミラルディア王国・バネス辺境伯領", "png"],
       ["vuana", "港町ヴアナ", "ミラルディア王国・バネス辺境伯領"],
       ["banes-village", "三つ子岩の入江の村", "ミラルディア王国・バネス辺境伯領"],
-      ["rainy-shore", "雨の浜", "ミラルディア王国・バネス辺境伯領", "png"],
+      ["rainy-shore", "雨の浜", "ミラルディア王国・バネス辺境伯領", "png", "rainy-shore-crop.jpeg"],
       ["moon-at-sea", "船上の月", "雨上がりの海", "png"],
     ]],
     [1, [
@@ -80,8 +80,12 @@
     const box=node("section","","book-panel");
     box.append(node("h1", {map:"地図",scenes:"風景",people:"登場人物"}[kind]));
     if(kind==="scenes" && scenes.has(part)) {
-      for(const [file,title,place,ext="webp"] of scenes.get(part))
-        box.append(node("h2",title),picture("landscapes/"+file+"."+ext,title),node("p",place));
+      for(const [file,title,place,ext="webp",preview] of scenes.get(part)) {
+        const full = "landscapes/"+file+"."+ext;
+        const thumb = picture(preview ? "landscapes/"+preview : full, title, [[full,title]]);
+        if(preview) thumb.setAttribute("aria-label",title+"の全体画像を見る");
+        box.append(node("h2",title),thumb,node("p",place));
+      }
       return box;
     }
     if(part>0 && kind==="map" && has(kind,part)) { box.append(supplied(part)); return box; }
