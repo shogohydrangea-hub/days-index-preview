@@ -70,7 +70,7 @@
       return box;
     }
     if(kind==="map") {
-      box.append(node("h2","バネス周辺"),picture("kaori/banes-map.png","バネス周辺の地図"));
+      box.append(node("h2","バネス周辺"),picture("kaori/banes-map.webp","バネス周辺の地図"));
     } else if(kind==="scenes") {
       for(const [file,title] of [["vuana","港町ヴアナ"],["banes-village","三つ子岩の入江の村"]])
         box.append(node("h2",title),picture("landscapes/"+file+".webp",title),node("p","ミラルディア王国・バネス辺境伯領"));
